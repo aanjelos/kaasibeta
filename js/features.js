@@ -1829,7 +1829,7 @@ function renderMonthlyDetails(
         .filter((t) => t.type === "expense" && !isCategoryExcluded(t.category || "Other", 'excludeFromMonthlyTotals'))
         .reduce((sum, t) => sum + t.amount, 0);
       const spentSpan = document.createElement("span");
-      spentSpan.className = "text-md font-medium text-gray-400 mr-3 whitespace-nowrap tabular-nums";
+      spentSpan.className = "text-md font-semibold text-expense mr-3 whitespace-nowrap tabular-nums";
       spentSpan.textContent = `Spent: ${formatCurrency(
         dailyTotalExpenseForDisplay
       )}`;
@@ -1899,7 +1899,7 @@ function renderMonthlyDetails(
               <div class="flex-grow min-w-0 ${opacityClass} mr-2 category-icon-row">
                 ${categoryIconMarkup(categoryIconChoice(t.category), isIncome)}
                 <div class="category-icon-row-copy">
-                <p class="font-medium truncate text-primary">${escapeHTML(t.description)}</p>
+                <p class="font-medium truncate ${textColorClass}">${escapeHTML(t.description)}</p>
                 <p class="text-xs text-gray-400 mt-0.5 truncate">${subDetailText}</p>
                 </div>
               </div>

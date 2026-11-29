@@ -2,6 +2,10 @@
 
 Versioned features, bug fixes, and maintenance updates for Kaasi Beta, listed newest first. V8 development builds use `v7.<internal number>m` until the public V8 release. Earlier maintenance builds are in the [V7 changelog](v7%20Changelog/CHANGELOG_v7.md).
 
+## v7.560m
+
+- Restore the original income and expense colors on transaction descriptions and daily spending totals in All Transactions.
+
 ## v7.559m
 
 - Restore the earlier history page surfaces, mute daily spending totals, match category markers to the donut, and soften the selected credit card filter.
