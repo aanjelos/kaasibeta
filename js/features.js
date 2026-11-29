@@ -2013,7 +2013,6 @@ function renderMonthlyDetails(
       }
       const chartCard = document.createElement("div");
       chartCard.className = "p-4 rounded-lg h-96 flex flex-col";
-      chartCard.style.backgroundColor = "var(--bg-tertiary)";
       const titleEl = document.createElement("h3");
       titleEl.className = "text-lg font-semibold mb-3 text-center";
       titleEl.textContent = "Category Distribution";
@@ -2066,7 +2065,7 @@ function renderMonthlyDetails(
 
       placeholderContainer.innerHTML = `
         <i class="fas ${iconClass} text-xl mb-1 opacity-40"></i>
-        <span class="text-xs font-medium opacity-60">${instructionText}</span>
+        <span class="text-xs font-medium">${instructionText}</span>
       `;
       
       centerInfo.appendChild(dataContainer);
@@ -2092,7 +2091,6 @@ function renderMonthlyDetails(
     const noChartCard = document.createElement("div");
     noChartCard.className =
       "p-4 rounded-lg h-72 md:h-80 flex flex-col";
-    noChartCard.style.backgroundColor = "var(--bg-tertiary)";
     noChartCard.innerHTML =
       '<h3 class="text-lg font-semibold mb-3 text-center">Category Distribution</h3>' +
       '<div class="flex flex-col items-center justify-center flex-grow text-gray-500"><i class="fas fa-chart-pie text-5xl mb-4 opacity-30"></i><p class="text-sm font-medium">No expense data for chart</p></div>';
@@ -2339,10 +2337,6 @@ function openCcHistoryModal() {
         const itemDiv = document.createElement("div");
         itemDiv.className = `transaction-list-item-layout monthly-view-transaction-item stagger-item block relative cc-history-row !py-3.5 sm:!py-3 !px-4 sm:!px-5`;
         itemDiv.style.animationDelay = `${(index % 20) * 0.03}s`; // Limit stagger delay
-        
-        if (t.paidOff) {
-          itemDiv.classList.add("opacity-50");
-        }
         
         const remainingOnItem = t.amount - (t.paidAmount || 0);
         const formattedDate = dateObj.toLocaleDateString("en-US", { month: "short", day: "numeric" });

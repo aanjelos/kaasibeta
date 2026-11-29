@@ -775,7 +775,7 @@ function renderMonthlyPieChart(data, isUpdate = false) {
   const computedStyle = getComputedStyle(document.documentElement);
   const chartTooltipBg = computedStyle.getPropertyValue("--chart-tooltip-bg").trim() || "rgba(0,0,0,0.85)";
   const chartTooltipText = computedStyle.getPropertyValue("--chart-tooltip-text").trim() || "#fff";
-  const bgTertiary = computedStyle.getPropertyValue("--bg-tertiary").trim() || "#2c2c2c";
+  const sliceBorder = getComputedStyle(canvas).getPropertyValue("--workspace-card-bg").trim();
 
   // Refined, cohesive modern palette
   const brandPiePalette = [
@@ -833,7 +833,7 @@ function renderMonthlyPieChart(data, isUpdate = false) {
             label: "Expenses",
             data: processedValues,
             backgroundColor: backgroundColors,
-            borderColor: bgTertiary,
+            borderColor: sliceBorder,
             borderWidth: 2,
             hoverOffset: 6,
             borderRadius: 4,
