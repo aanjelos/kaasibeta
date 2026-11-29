@@ -1098,6 +1098,11 @@ button.link-style {
 }
 .monthly-category-filter-row > .tabular-nums { text-align: right; }
 .monthly-filter-chips { display: flex; flex-wrap: wrap; gap: .5rem; }
+.monthly-clear-filters {
+  align-self: center; min-height: 44px; padding: 0 .5rem; border-radius: var(--radius-sm);
+  font-size: .8125rem; color: var(--text-secondary);
+}
+.monthly-clear-filters:hover, .monthly-clear-filters:focus-visible { color: var(--accent-primary); }
 .monthly-category-filter-row:hover .monthly-category-name,
 .monthly-category-filter-row[aria-pressed="true"] .monthly-category-name { text-decoration: underline; text-underline-offset: .18em; }
 .monthly-category-filter-row[aria-pressed="true"], .monthly-category-filter-chip {

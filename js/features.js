@@ -1789,7 +1789,9 @@ function renderMonthlyDetails(
   chipList.className = "monthly-filter-chips";
   chipList.setAttribute("role", "group");
   chipList.setAttribute("aria-label", "Active filters");
+  const clearFilters = [];
   function addFilterChip(label, clearFilter) {
+    clearFilters.push(clearFilter);
     const chip = document.createElement("button");
     chip.type = "button";
     chip.className = "monthly-category-filter-chip";
@@ -1835,7 +1837,19 @@ function renderMonthlyDetails(
       $("#filterMaxAmount").value = "";
     });
   }
-  if (chipList.children.length) transactionListSection.appendChild(chipList);
+  if (clearFilters.length > 1) {
+    const clearAll = document.createElement("button");
+    clearAll.type = "button";
+    clearAll.className = "monthly-clear-filters";
+    clearAll.textContent = "Clear All";
+    clearAll.setAttribute("aria-label", "Clear all filters");
+    clearAll.onclick = () => {
+      clearFilters.forEach(clearFilter => clearFilter());
+      rerenderAfterFilterChange();
+    };
+    chipList.appendChild(clearAll);
+  }
+  if (clearFilters.length) transactionListSection.appendChild(chipList);
   // --- END FIX ---
 
   const notesByDay = new Map((state.dailyNotes || []).map(note => [note.id, note]));
