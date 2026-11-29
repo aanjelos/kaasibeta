@@ -138,8 +138,6 @@
   /* Chart Specific Colors */
   --chart-income-color: #2a9d8f;
   --chart-expense-color: var(--expense-color);
-  --overview-line-income: #51b5a4;
-  --overview-line-expense: #e67e26;
   --overview-line-grid: #343434;
 
   --success-indicator-color: var(--income-color);
@@ -207,8 +205,6 @@
   --income-color-rgb: 36, 104, 62;
   --warning-color: #845707;
   --chart-income-color: #267362;
-  --overview-line-income: var(--chart-income-color);
-  --overview-line-expense: #b65517;
   --overview-line-grid: #e9e1d5;
   --bg-primary: #f3ecdf;
   --expense-color: #b9372b;

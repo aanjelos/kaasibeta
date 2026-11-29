@@ -595,8 +595,8 @@ function renderMonthlyOverviewChart() {
     }
 
     chartDatasets = [
-      ["Income", incomeData, "--overview-line-income"],
-      ["Expenses", expenseData, "--overview-line-expense"],
+      ["Income", incomeData, "--income-color"],
+      ["Expenses", expenseData, "--expense-color"],
     ].map(([label, data, colorToken]) => {
       const color = computedStyle.getPropertyValue(colorToken).trim();
       return {
@@ -717,7 +717,7 @@ function renderMonthlyOverviewChart() {
         plugins: {
           legend: {
             position: "top",
-            labels: { color: chartLegendColor, usePointStyle: true, boxWidth: 8 },
+            labels: { color: chartLegendColor, usePointStyle: true, boxWidth: 12, boxHeight: 5, padding: 16 },
           },
           tooltip: {
             backgroundColor: chartTooltipBg,
