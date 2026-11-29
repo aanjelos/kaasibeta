@@ -2,6 +2,10 @@
 
 Versioned features, bug fixes, and maintenance updates for Kaasi Beta, listed newest first. V8 development builds use `v7.<internal number>m` until the public V8 release. Earlier maintenance builds are in the [V7 changelog](v7%20Changelog/CHANGELOG_v7.md).
 
+## v7.559m
+
+- Restore the earlier history page surfaces, mute daily spending totals, match category markers to the donut, and soften the selected credit card filter.
+
 ## v7.558m
 
 - Match All Transactions and Credit Cards to the dashboard background, using the same card and field colors as Settings.

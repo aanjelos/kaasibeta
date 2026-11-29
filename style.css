@@ -1,34 +1,6 @@
 /* Kaasi - Expense Tracker - style.css */
 
-:is(#settingsModal, .history-page) {
-  --workspace-card-bg: var(--bg-secondary);
-  --workspace-field-bg: var(--bg-tertiary);
-}
-[data-theme="light"] :is(#settingsModal, .history-page) {
-  --workspace-card-bg: var(--bg-tertiary);
-  --workspace-field-bg: var(--bg-primary);
-}
-.modal.history-page { background: var(--bg-primary); backdrop-filter: none; }
-.history-page :is(.monthly-view-summary-card, .monthly-view-day-group, .monthly-view-day-header),
-.history-page :is(#advancedFiltersAccordion, #ccBulkPaymentBar) {
-  background-color: var(--workspace-card-bg);
-}
-.history-page :is(select, input[type="search"], input[type="date"], .btn-icon-clear-search) {
-  background-color: var(--workspace-field-bg) !important;
-  color: var(--text-primary);
-}
-.history-page input::placeholder { color: var(--text-secondary); opacity: 1; }
-.history-page .btn-secondary {
-  --button-secondary-bg: var(--workspace-field-bg);
-  --button-secondary-hover-bg: var(--bg-quaternary);
-}
-.history-page :is(.text-gray-200, .text-white) { color: var(--text-primary); }
-.history-page :is(.text-gray-300, .text-gray-400, .text-gray-500) { color: var(--text-secondary); }
-.history-page :is(#ccHistoryNavigationRow, div:has(> #monthTabs)) { border-color: var(--border-color); }
-.history-page :is(#monthTabs, #ccMonthTabs) .tab-button { font-weight: 600; }
-#ccHistoryListContainer > .border-gray-700 {
-  border-color: var(--border-color);
-}
+.modal.history-page { background: var(--bg-secondary); backdrop-filter: none; }
 .history-page > .modal-content.max-w-4xl {
   width: 100%; max-width: 80rem; min-height: 100%; margin: 0 auto;
   padding: calc(1rem + env(safe-area-inset-top)) max(clamp(1rem, 4vw, 4rem), env(safe-area-inset-right)) calc(6rem + env(safe-area-inset-bottom)) max(clamp(1rem, 4vw, 4rem), env(safe-area-inset-left));
@@ -48,7 +20,7 @@
 .monthly-category-distribution {
   align-self: start;
   border-radius: var(--radius-lg);
-  background: var(--workspace-card-bg);
+  background: var(--bg-tertiary);
 }
 @media (min-width: 1024px) {
   .monthly-category-distribution {
@@ -1115,6 +1087,8 @@ button.link-style {
 .monthly-view-category-list li:last-child {
   border-bottom: none;
 }
+.monthly-category-label { display: flex; align-items: center; gap: .5rem; padding-right: .5rem; }
+.monthly-category-dot { flex: 0 0 .5rem; height: .5rem; border-radius: 50%; }
 
 .currency-wrap { white-space: normal; overflow-wrap: normal; word-break: normal; }
 .currency-digit-group { white-space: nowrap; overflow-wrap: normal; word-break: normal; }
@@ -1382,10 +1356,10 @@ input[type="checkbox"]:not(.sr-only):not(.peer):disabled { opacity: .5; cursor: 
 
 /* NEW: Active state for CC history filter buttons */
 #ccHistoryFilterControls .btn.active {
-  background-color: var(--accent-primary);
-  color: var(--text-on-accent);
-  border-color: var(--accent-primary);
-  box-shadow: 0 2px 8px rgba(var(--accent-primary-rgb), 0.2);
+  background-color: rgba(var(--accent-primary-rgb), .12);
+  color: var(--accent-primary);
+  border-color: rgba(var(--accent-primary-rgb), .38);
+  box-shadow: none;
 }
 
 /* ------------------------- */

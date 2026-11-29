@@ -1829,7 +1829,7 @@ function renderMonthlyDetails(
         .filter((t) => t.type === "expense" && !isCategoryExcluded(t.category || "Other", 'excludeFromMonthlyTotals'))
         .reduce((sum, t) => sum + t.amount, 0);
       const spentSpan = document.createElement("span");
-      spentSpan.className = "text-md font-semibold text-expense mr-3 whitespace-nowrap tabular-nums";
+      spentSpan.className = "text-md font-medium text-gray-400 mr-3 whitespace-nowrap tabular-nums";
       spentSpan.textContent = `Spent: ${formatCurrency(
         dailyTotalExpenseForDisplay
       )}`;
@@ -1899,7 +1899,7 @@ function renderMonthlyDetails(
               <div class="flex-grow min-w-0 ${opacityClass} mr-2 category-icon-row">
                 ${categoryIconMarkup(categoryIconChoice(t.category), isIncome)}
                 <div class="category-icon-row-copy">
-                <p class="font-medium truncate ${textColorClass}">${escapeHTML(t.description)}</p>
+                <p class="font-medium truncate text-primary">${escapeHTML(t.description)}</p>
                 <p class="text-xs text-gray-400 mt-0.5 truncate">${subDetailText}</p>
                 </div>
               </div>
@@ -1981,6 +1981,7 @@ function renderMonthlyDetails(
   const summaryCard = document.createElement("div");
   summaryCard.className = "px-4 pb-4";
   const categoryList = document.createElement("ul");
+  const categoryDots = new Map();
   categoryList.className =
     "monthly-view-category-list space-y-1 text-sm max-h-48 overflow-y-auto pr-2";
   const sortedCategories = Object.entries(categoryTotals)
@@ -1993,9 +1994,10 @@ function renderMonthlyDetails(
       const li = document.createElement("li");
       const opacityClass = isExcluded ? "opacity-50" : "";
       const tooltip = isExcluded ? `data-tooltip="${escapeHTML(category)} (Hidden Category)"` : `data-tooltip="${escapeHTML(category)}"`;
-      li.innerHTML = `<span class="truncate pr-2 ${opacityClass}" ${tooltip}>${escapeHTML(category)}</span><span class="font-medium whitespace-nowrap tabular-nums ${opacityClass}" ${tooltip}>${formatCurrency(
+      li.innerHTML = `<span class="monthly-category-label ${opacityClass}" ${tooltip}><span class="monthly-category-dot" aria-hidden="true"></span><span class="truncate">${escapeHTML(category)}</span></span><span class="font-medium whitespace-nowrap tabular-nums ${opacityClass}" ${tooltip}>${formatCurrency(
         amount
       )}</span>`;
+      categoryDots.set(category, li.querySelector(".monthly-category-dot"));
       categoryList.appendChild(li);
     });
   } else {
@@ -2082,7 +2084,9 @@ function renderMonthlyDetails(
       labels: pieDataCategories.map(([c, _]) => c),
       values: pieDataCategories.map(([_, a]) => a),
     };
-    setTimeout(() => renderMonthlyPieChart(pieData, isUpdate), 100);
+    setTimeout(() => {
+      if (categorySection.isConnected) renderMonthlyPieChart(pieData, isUpdate, categoryDots);
+    }, 100);
   } else if (sortedCategories.length === 0) {
     if (monthlyPieChartInstance) {
       monthlyPieChartInstance.destroy();

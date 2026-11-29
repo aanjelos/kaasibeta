@@ -742,7 +742,7 @@ function renderMonthlyOverviewChart() {
   monthlyOverviewChartInstance.kaasiOverviewSignature = renderSignature;
 }
 
-function renderMonthlyPieChart(data, isUpdate = false) {
+function renderMonthlyPieChart(data, isUpdate = false, categoryDots = new Map()) {
   if (typeof Chart === "undefined") {
     console.warn("Chart.js is not loaded. Cannot render monthly pie chart.");
     return;
@@ -775,7 +775,7 @@ function renderMonthlyPieChart(data, isUpdate = false) {
   const computedStyle = getComputedStyle(document.documentElement);
   const chartTooltipBg = computedStyle.getPropertyValue("--chart-tooltip-bg").trim() || "rgba(0,0,0,0.85)";
   const chartTooltipText = computedStyle.getPropertyValue("--chart-tooltip-text").trim() || "#fff";
-  const sliceBorder = getComputedStyle(canvas).getPropertyValue("--workspace-card-bg").trim();
+  const sliceBorder = computedStyle.getPropertyValue("--bg-tertiary").trim();
 
   // Refined, cohesive modern palette
   const brandPiePalette = [
@@ -796,12 +796,14 @@ function renderMonthlyPieChart(data, isUpdate = false) {
   let total = data.values.reduce((sum, val) => sum + val, 0);
   let processedLabels = [];
   let processedValues = [];
+  const groupedLabels = [];
   let otherSum = 0;
 
   for (let i = 0; i < data.values.length; i++) {
     // If slice is less than 2% and we have more than 5 categories, group it
     if (data.values[i] / total < 0.02 && data.values.length > 5) {
       otherSum += data.values[i];
+      groupedLabels.push(data.labels[i]);
     } else {
       processedLabels.push(data.labels[i]);
       processedValues.push(data.values[i]);
@@ -817,6 +819,17 @@ function renderMonthlyPieChart(data, isUpdate = false) {
     if (label === "Other") return "#5e6a75"; // Specific muted color for Other
     return brandPiePalette[index % (brandPiePalette.length - 1)];
   });
+  processedLabels.forEach((label, index) => {
+    const dot = categoryDots.get(label);
+    if (dot) dot.style.backgroundColor = backgroundColors[index];
+  });
+  if (otherSum > 0) {
+    const otherColor = backgroundColors.at(-1);
+    groupedLabels.forEach(label => {
+      const dot = categoryDots.get(label);
+      if (dot) dot.style.backgroundColor = otherColor;
+    });
+  }
 
   if (monthlyPieChartInstance) {
     monthlyPieChartInstance.data.labels = processedLabels;
