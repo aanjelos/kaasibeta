@@ -35,7 +35,7 @@
 }
 #batchSheet option { background:var(--bg-secondary); color:var(--text-primary); }
 #batchSheet [name="amount"] { text-align:right; font-variant-numeric:tabular-nums; }
-#batchSheet :is(input,select):focus { outline:2px solid var(--accent-primary); outline-offset:-2px; }
+#batchSheet :is(input,select):focus-visible { outline: var(--focus-outline-width) solid var(--accent-primary); outline-offset: calc(-1 * var(--focus-outline-offset)); }
 #batchSheet [aria-invalid="true"] { background:rgba(var(--expense-color-rgb),.12); box-shadow:inset 0 0 0 1px var(--expense-color); }
 #batchSheet [hidden] { display:none; }
 .batch-not-applicable { display:block; padding:0 12px; color:var(--text-secondary); }

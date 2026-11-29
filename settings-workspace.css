@@ -205,7 +205,7 @@
 #settingsSubscriptionHost .subscription-row:last-child { border-bottom: 0; }
 #settingsSubscriptionHost .subscription-row-copy > span, #settingsSubscriptionHost .subscription-row-copy > small { font-size: 12px; line-height: 1.6; }
 #settingsSubscriptionHost .subscription-row-copy > strong { font-size: 16px; }
-#settingsModal button:focus-visible, #settingsModal input:focus-visible, #settingsModal select:focus-visible { outline: 2px solid var(--accent-primary); outline-offset: 3px; }
+#settingsModal button:focus-visible, #settingsModal input:focus-visible, #settingsModal select:focus-visible { outline: var(--focus-outline-width) solid var(--accent-primary); outline-offset: var(--focus-outline-offset); }
 #settingsAddCategoryModal, #settingsAddBudgetModal { z-index: 68; }
 .cash-counter-settings { padding: 24px; }
 #cashCounterForm > .grid { grid-template-columns: minmax(82px,1fr) minmax(132px,1.15fr) minmax(100px,1fr); gap: 8px 10px; margin-bottom: 0; }
@@ -215,7 +215,7 @@
 #cashCounterForm .cash-stepper input { width: 54px; min-width: 0; height: 40px; margin: 0; text-align: center; }
 .cash-stepper-button { width: 38px; height: 44px; flex: 0 0 38px; border: 0; background: transparent; color: var(--text-secondary); font-size: 22px; line-height: 1; cursor: pointer; border-radius: 6px; }
 .cash-stepper-button:hover { color: var(--accent-primary); }
-.cash-stepper-button:focus-visible { outline: 2px solid var(--accent-primary); outline-offset: -2px; }
+.cash-stepper-button:focus-visible { outline: var(--focus-outline-width) solid var(--accent-primary); outline-offset: calc(-1 * var(--focus-outline-offset)); }
 .cash-row-total { text-align: right; color: var(--text-secondary); font-size: 13px; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .cash-counter-summary { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; border-top: 1px solid var(--border-color); margin-top: 20px; padding-top: 18px; font-size: 14px; font-weight: 600; }
 .cash-counter-summary #cashCounterTotal { font-size: 22px; font-weight: 700; text-align: right; overflow-wrap: anywhere; }
@@ -412,7 +412,7 @@
 .cash-counter-toolbar { display:flex; justify-content:flex-end; max-width:660px; margin:0 auto 8px; }
 .cash-reset { display:inline-flex; align-items:center; gap:6px; min-height:40px; padding:4px 0 4px 10px; background:transparent; border:0; color:var(--text-secondary); font:inherit; font-size:12px; cursor:pointer; }
 .cash-reset:hover { color:var(--accent-primary); }
-.cash-reset:focus-visible { outline:2px solid var(--accent-primary); outline-offset:3px; border-radius:4px; }
+.cash-reset:focus-visible { outline: var(--focus-outline-width) solid var(--accent-primary); outline-offset: var(--focus-outline-offset); border-radius:4px; }
 .cash-counter-toolbar { justify-content: center; }
 .cash-reset { padding: 4px 10px; }
 #cashCounterForm > .grid > span:first-child, #cashCounterForm .cash-denomination { text-align: center; }
@@ -432,4 +432,4 @@
 .settings-license-list small { display: block; color: var(--text-secondary); font-size: 12px; line-height: 1.5; margin-top: 3px; }
 .settings-license-list a { display: grid; place-items: center; flex: 0 0 44px; width: 44px; height: 44px; border: 1px solid var(--border-color); border-radius: var(--radius-sm); text-decoration: none; }
 .settings-license-list a:hover { background: var(--bg-tertiary); }
-.settings-license-list a:focus-visible { outline: 2px solid var(--accent-primary); outline-offset: 3px; }
+.settings-license-list a:focus-visible { outline: var(--focus-outline-width) solid var(--accent-primary); outline-offset: var(--focus-outline-offset); }
