@@ -2,6 +2,11 @@
 
 Versioned features, bug fixes, and maintenance updates for Kaasi Beta, listed newest first. V8 development builds use `v7.<internal number>m` until the public V8 release. Earlier maintenance builds are in the [V7 changelog](v7%20Changelog/CHANGELOG_v7.md).
 
+## v7.565m
+
+- Use a shared dark gray canvas and card color across the dashboard, Settings, and history pages.
+- Give All Transactions and Credit Cards short entry and exit transitions with reduced-motion support.
+
 ## v7.564m
 
 - Expand every matching day when categories are selected from Category Distribution or Advanced Filters.

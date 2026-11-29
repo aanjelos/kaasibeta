@@ -775,7 +775,7 @@ function renderMonthlyPieChart(data, isUpdate = false, categoryDots = new Map())
   const computedStyle = getComputedStyle(document.documentElement);
   const chartTooltipBg = computedStyle.getPropertyValue("--chart-tooltip-bg").trim() || "rgba(0,0,0,0.85)";
   const chartTooltipText = computedStyle.getPropertyValue("--chart-tooltip-text").trim() || "#fff";
-  const sliceBorder = computedStyle.getPropertyValue("--bg-tertiary").trim();
+  const sliceBorder = getComputedStyle(canvas.closest(".monthly-category-distribution")).backgroundColor;
 
   // Refined, cohesive modern palette
   const brandPiePalette = [

@@ -1,6 +1,30 @@
 /* Kaasi - Expense Tracker - style.css */
 
 .modal.history-page { background: var(--bg-secondary); backdrop-filter: none; }
+@supports (transition-behavior: allow-discrete) {
+  @media (prefers-reduced-motion: no-preference) {
+    .modal.history-page {
+      animation: none;
+      transition: opacity 190ms cubic-bezier(.2, .7, .2, 1), display 190ms allow-discrete;
+    }
+    .modal.history-page[inert] { opacity: 0; }
+    @starting-style {
+      .modal.history-page { opacity: 0; }
+    }
+  }
+  @media (max-width: 760px) and (prefers-reduced-motion: no-preference) {
+    .modal.history-page { overflow-x: hidden; }
+    .history-page > .modal-content.max-w-4xl { transition: translate 190ms cubic-bezier(.2, .7, .2, 1); }
+    .history-page[inert] > .modal-content { translate: 18px 0; }
+    @starting-style {
+      .history-page > .modal-content { translate: 18px 0; }
+    }
+  }
+}
+:root:not([data-theme="light"]) .modal.history-page { background: var(--bg-primary); }
+:root:not([data-theme="light"]) .history-page :is(.monthly-view-summary-card, .monthly-view-day-header, .monthly-category-distribution, #ccBulkPaymentBar) {
+  background-color: var(--bg-secondary);
+}
 .history-page > .modal-content.max-w-4xl {
   width: 100%; max-width: 80rem; min-height: 100%; margin: 0 auto;
   padding: calc(1rem + env(safe-area-inset-top)) max(clamp(1rem, 4vw, 4rem), env(safe-area-inset-right)) calc(6rem + env(safe-area-inset-bottom)) max(clamp(1rem, 4vw, 4rem), env(safe-area-inset-left));
@@ -104,8 +128,8 @@
   --radius-lg: 0.75rem;  /* 12px - For main dashboard containers, cards, and modal contents */
 
   /* Base Dark Theme Palette - Black/Grey Focus (Default) */
-  --bg-primary: #121212;
-  --bg-secondary: #1e1e1e;
+  --bg-primary: #181818;
+  --bg-secondary: #222222;
   --bg-tertiary: #2c2c2c;
   --bg-quaternary: #3a3a3a;
 
@@ -2055,7 +2079,7 @@ footer a[href^="https://kaasi.com.lk"]:hover
   border-color: rgba(31, 41, 55, 0.5);
 }
 .footer-bg {
-  background-color: #121212;
+  background-color: var(--bg-primary);
 }
 
 [data-theme="light"] .footer-border {
@@ -2345,7 +2369,7 @@ footer a[href^="https://kaasi.com.lk"]:hover
   border-color: rgba(31, 41, 55, 0.5);
 }
 .footer-bg {
-  background-color: #121212;
+  background-color: var(--bg-primary);
 }
 
 [data-theme="light"] .footer-border {
