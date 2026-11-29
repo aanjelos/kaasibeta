@@ -1935,15 +1935,16 @@ function renderMonthlyDetails(
       const dailyTotalExpenseForDisplay = dayData.transactions
         .filter((t) => t.type === "expense" && !isCategoryExcluded(t.category || "Other", 'excludeFromMonthlyTotals'))
         .reduce((sum, t) => sum + t.amount, 0);
-      const spentSpan = document.createElement("span");
-      spentSpan.className = "text-md font-semibold text-expense mr-3 whitespace-nowrap tabular-nums";
-      spentSpan.textContent = `Spent: ${formatCurrency(
-        dailyTotalExpenseForDisplay
-      )}`;
+      dayHeader.classList.toggle("no-spend", dailyTotalExpenseForDisplay === 0);
+      if (dailyTotalExpenseForDisplay !== 0) {
+        const spentSpan = document.createElement("span");
+        spentSpan.className = "text-md font-semibold text-expense mr-3 whitespace-nowrap tabular-nums";
+        spentSpan.textContent = `Spent: ${formatCurrency(dailyTotalExpenseForDisplay)}`;
+        rightSideContainer.appendChild(spentSpan);
+      }
       const chevronIcon = document.createElement("i");
       chevronIcon.className = "fas text-xs text-gray-400";
 
-      if (dayData.transactions.length) rightSideContainer.appendChild(spentSpan);
       if (note) {
         const noteLabel = document.createElement("i");
         noteLabel.className = "fas fa-note-sticky daily-note-indicator";
@@ -2288,7 +2289,7 @@ function openCcHistoryModal() {
   let showAllUnpaidDates = true;
   let monthTabsKey;
   if (searchInput) searchInput.value = "";
-  if (clearSearchBtn) clearSearchBtn.classList.add("hidden");
+  if (clearSearchBtn) clearSearchBtn.disabled = true;
 
   // Determine active year and month based on state or current time
   ccSelectedYear = currentYear;

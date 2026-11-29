@@ -373,7 +373,6 @@ function handleBackupReminderDismiss(reminderKey) {
   } catch (e) {
     console.error("Error saving backup reminder dismissal state:", e);
   }
-  closeModal("confirmationModal"); // Close the correct modal
 }
 
 function showBackupReminderPopup() {
@@ -398,7 +397,8 @@ function showBackupReminderPopup() {
       // onCancel: This runs when "Dismiss" is clicked
       handleBackupReminderDismiss(reminderKey);
     },
-    "btn-primary" // Use the primary button style for the confirm action
+    "btn-primary",
+    { trackHistory: false }
   );
 }
 

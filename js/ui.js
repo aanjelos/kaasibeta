@@ -803,7 +803,7 @@ if(typeof MutationObserver!=='undefined')new MutationObserver(records=>{
   requestAnimationFrame(()=>{keyboardRefreshPending=false;enhanceKeyboardControls();});
 }).observe(document.body,{childList:true,subtree:true});
 
-function openModalHelper(modalId) {
+function openModalHelper(modalId, { trackHistory = true } = {}) {
   const modal = $(`#${modalId}`);
   if (modal && modal.style.display !== "block") {
     dismissSourceFloatingUI();
@@ -818,14 +818,11 @@ function openModalHelper(modalId) {
     modal.style.display = "block";
     updateBodyScrollState();
     
-    let currentOpenModals = [];
-    if (history.state && history.state.openModals) {
-      currentOpenModals = [...history.state.openModals];
+    if (trackHistory) {
+      const currentOpenModals = [...(history.state?.openModals || []), modalId];
+      history.pushState({ ...history.state, modalOpen: true, modalId, openModals: currentOpenModals,
+        ...(modalId === "settingsModal" ? { settingsSection: null, settingsDepth: 0 } : {}) }, null, "");
     }
-    currentOpenModals.push(modalId);
-    
-    history.pushState({ ...history.state, modalOpen: true, modalId, openModals: currentOpenModals,
-      ...(modalId === "settingsModal" ? { settingsSection: null, settingsDepth: 0 } : {}) }, null, "");
 
     setTimeout(() => {
       if (topVisibleModal() === modal && !modal.contains(document.activeElement)) focusModalStart(modal);
@@ -910,7 +907,7 @@ function closeModal(modalId) {
   }
   
   // Clean up history state if closed manually
-  if (wasOpen && history.state && history.state.modalOpen) {
+  if (wasOpen && history.state?.modalOpen && history.state.modalId === modalId) {
     history.back();
   }
   if (wasOpen) restoreModalFocus(modalId);
@@ -961,7 +958,8 @@ function showConfirmationModal(
   cancelText = "Cancel",
   onConfirm,
   onCancel,
-  confirmButtonClass = "btn-danger"
+  confirmButtonClass = "btn-danger",
+  { trackHistory = true } = {}
 ) {
   const modal = $("#confirmationModal");
   const modalTitleEl = $("#confirmationModalTitle");
@@ -1021,7 +1019,7 @@ function showConfirmationModal(
     closeModal("confirmationModal");
   };
 
-  openModalHelper("confirmationModal");
+  openModalHelper("confirmationModal", { trackHistory });
 }
 
 

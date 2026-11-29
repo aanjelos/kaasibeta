@@ -224,7 +224,7 @@ const Subscriptions = (() => {
     host.innerHTML=rows.length?rows.map(sub=>{
       const snoozed=occurrence(sub.id,sub.nextDueDate)?.snoozedUntil>Date.now();
       return `<article class="subscription-row">${SubscriptionServices.icon(sub)}<div class="subscription-row-copy"><strong>${escapeHTML(sub.name)}</strong><span class="${daysUntil(sub.nextDueDate)<0?'text-expense':''}">${sub.status==='active'?escapeHTML(dueLabel(sub.nextDueDate)):'Paused'} · ${escapeHTML(formatDate(sub.nextDueDate))}</span><small>${escapeHTML(frequencies[sub.frequency])}${snoozed?' · Reminder snoozed':''}</small></div><div class="subscription-row-actions"><strong class="tabular-nums">${formatCurrency(sub.amount)}</strong><div>${sub.status==='active'?`<button class="btn btn-primary" data-sub-action="paid" data-sub-id="${escapeHTML(sub.id)}">Pay</button>`:''}<button class="btn btn-secondary" data-sub-action="manage" data-sub-id="${escapeHTML(sub.id)}" aria-label="Manage ${escapeHTML(sub.name)}"><i class="fas fa-ellipsis-h" aria-hidden="true"></i></button></div></div></article>`;
-    }).join(''):`<div class="subscription-empty"><i class="far fa-calendar-check" aria-hidden="true"></i><p>${search?'No matching subscriptions.':filter==='paused'?'No paused subscriptions.':'No subscriptions here yet.'}</p>${filter!=='paused'?'<button class="btn btn-primary" data-sub-action="add">Add Subscription</button>':''}</div>`;
+    }).join(''):`<div class="subscription-empty"><i class="fas ${search?'fa-search':'fa-calendar-check'}" aria-hidden="true"></i><p>${search?'No matching subscriptions.':filter==='paused'?'No paused subscriptions.':'No subscriptions here yet.'}</p>${search?'<button type="button" class="btn btn-secondary" data-sub-action="clear-search">Clear Search</button>':filter!=='paused'?'<button type="button" class="btn btn-primary" data-sub-action="add">Add Subscription</button>':''}</div>`;
   }
   function renderDashboardEntry() {
     const hidden=!!state.settings?.hideDebts;
@@ -434,6 +434,14 @@ const Subscriptions = (() => {
     const button=event.target.closest('[data-sub-action]');if(!button||isAppLocked())return;
     event.preventDefault();
     const action=button.dataset.subAction,id=button.dataset.subId;
+    if(action==='clear-search'){
+      search='';
+      const input=document.getElementById('subscriptionSearch');
+      input.value='';
+      render();
+      input.focus();
+      return;
+    }
     if(action==='snooze'||action==='dismiss'){const sub=find(id);if(sub)perform(()=>resolve(id,sub.nextDueDate,action,fingerprint(sub)));return;}
     if(action==='open')openManager();else if(action==='add')openEditor();else if(action==='paid')openPayment(id);else if(action==='manage')openOptions(id);else if(action==='upcoming')openUpcoming();else if(action==='from-expense')fromTransaction('bank',id);else if(action==='from-cc')fromTransaction('cc',id);
   });

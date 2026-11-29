@@ -1722,9 +1722,21 @@ input[type="checkbox"].peer:focus-visible + div {
 }
 .daily-note-indicator {
   font-size: 0.875rem;
-  opacity: 0.65;
-  margin-inline-start: 0.5rem;
+  color: var(--accent-primary);
+  margin-inline-start: 0.625rem;
 }
+.monthly-view-day-header.no-spend {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+}
+.monthly-view-day-header.no-spend > div {
+  width: auto;
+  margin-top: 0;
+}
+
+input[type="date"] { color-scheme: dark; }
+[data-theme="light"] input[type="date"] { color-scheme: light; }
 .daily-note-editor,
 .daily-note-field {
   display: grid;
@@ -2461,6 +2473,7 @@ footer a[href^="https://kaasi.com.lk"]:hover
 #ccHistoryToolbar { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; }
 #ccHistoryToolbar input { min-width: 0; width: 100%; }
 #ccHistoryToolbar :is(#ccHistorySearchInput, #clearCcHistorySearchBtn, .cc-history-filters, #ccSelectMultipleBtn) { height: var(--cc-toolbar-row-height, 44px); }
+#ccHistorySearchInput::-webkit-search-cancel-button { display: none; }
 #ccSelectMultipleBtn { position: relative; min-height: 44px; padding: 0 12px; margin-left: 16px; gap: 7px; white-space: nowrap; }
 #ccSelectMultipleBtn::before { content: ""; position: absolute; left: -13px; top: 9px; bottom: 9px; width: 1px; background: var(--border-color, #555); pointer-events: none; }
 #ccSelectMultipleBtn[aria-pressed="true"] { color: var(--accent-selection-outline); border-color: currentColor; }

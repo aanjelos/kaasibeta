@@ -2,6 +2,12 @@
 
 Versioned features, bug fixes, and maintenance updates for Kaasi Beta, listed newest first. V8 development builds use `v7.<internal number>m` until the public V8 release. Earlier maintenance builds are in the [V7 changelog](v7%20Changelog/CHANGELOG_v7.md).
 
+## v7.577m
+
+- Dismiss the automatic local backup reminder without navigating browser history.
+- Reuse one browser history entry when switching between Settings sections.
+- Improve date picker visibility, search reset states, daily history labels, advanced filter controls and the mobile batch table overflow cue.
+
 ## v7.576m
 
 - Dim empty month tabs in All Transactions while keeping months with transactions or Daily Notes visible at full strength.

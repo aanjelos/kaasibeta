@@ -18,6 +18,29 @@ test('backup reminders use the newest valid local or synced export date',()=>{
   }
 });
 
+test('the automatic backup reminder dismisses without consuming browser history', () => {
+  const r = runtime(), c = r.context;
+  let pushes = 0, backs = 0;
+  c.history.state = { modalOpen: true, modalId: 'monthlyViewModal', openModals: ['monthlyViewModal'] };
+  c.history.pushState = () => pushes++;
+  c.history.back = () => backs++;
+  c.getCurrentDateString = () => '2026-11-30';
+  c.showConfirmationModal = (title, message, confirm, cancel, onConfirm, onCancel, buttonClass, options) => {
+    c.openModalHelper('confirmationModal', options);
+    assert.equal(r.element('#confirmationModal').style.display, 'block');
+    onCancel();
+    assert.equal(r.element('#confirmationModal').style.display, 'block', 'the confirmation handler owns dismissal');
+    c.closeModal('confirmationModal');
+  };
+
+  c.showBackupReminderPopup();
+
+  assert.equal(r.element('#confirmationModal').style.display, 'none');
+  assert.equal(r.storage.get('lastBackupReminderDismissedDate'), '2026-11-30');
+  assert.equal(pushes, 0);
+  assert.equal(backs, 0);
+});
+
 class Element {
   constructor() {
     this.style = {}; this.dataset = {}; this.children = []; this.value = '';
@@ -368,21 +391,24 @@ test('overview chart uses six mobile months and twelve desktop months without re
   assert.match(r.element('#dashboardChartTitle').textContent,/Last 12 Months/);
 });
 
-test('settings sections push navigation only and preserve the existing financial state', () => {
+test('settings siblings share one history entry and preserve the existing financial state', () => {
   const r=runtime(true), c=r.context;
   const workspace=r.run('SettingsWorkspace');
   c.history.state={modalOpen:true,modalId:'settingsModal',openModals:['settingsModal'],settingsDepth:0};
-  c.history.pushState=value=>{c.history.state=value;};
+  let pushes=0, replacements=0;
+  c.history.pushState=value=>{pushes++;c.history.state=value;};
+  c.history.replaceState=value=>{replacements++;c.history.state=value;};
   const before=r.storage.get('KaasiData');
   c.renderSettingsForm=()=>{throw Error('Section navigation must retain current forms and drafts');};
   workspace.navigate('settingsAccountsPanel');
   assert.equal(c.history.state.settingsSection,'settingsAccountsPanel');
   assert.equal(c.history.state.settingsDepth,1);
   workspace.navigate('settingsBudgetsPanel');
-  assert.equal(c.history.state.settingsDepth,2);
+  assert.equal(c.history.state.settingsDepth,1);
   assert.equal(r.element('#settingsWorkspaceTitle').textContent,'Budgets');
   workspace.navigate('settingsBudgetsPanel');
-  assert.equal(c.history.state.settingsDepth,2,'reselecting a section does not add history');
+  assert.equal(pushes,1);
+  assert.equal(replacements,1,'reselecting a section leaves history alone');
   assert.equal(r.storage.get('KaasiData'),before);
 });
 

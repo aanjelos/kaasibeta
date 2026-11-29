@@ -39,6 +39,7 @@ async function saveTransactionBatch(entries) {
   const modal = document.getElementById("batchEntryModal");
   const form = document.getElementById("batchEntryForm");
   const sheet = document.getElementById("batchSheet");
+  const scrollArea = sheet.querySelector(".batch-sheet-scroll");
   const rows = document.getElementById("batchRows");
   const add = document.getElementById("batchAddRow");
   const review = document.getElementById("batchReview");
@@ -48,6 +49,16 @@ async function saveTransactionBatch(entries) {
   let reviewedEntries = null;
   let saving = false;
 
+  function updateScrollCue() {
+    const remaining = scrollArea.scrollWidth - scrollArea.clientWidth - scrollArea.scrollLeft;
+    sheet.classList.toggle("has-more-columns", remaining > 2);
+  }
+
+  scrollArea.addEventListener("scroll", updateScrollCue, { passive: true });
+  if (typeof ResizeObserver !== "undefined") {
+    new ResizeObserver(updateScrollCue).observe(scrollArea);
+  }
+
   function editing() {
     reviewedEntries = null;
     sheet.hidden = add.hidden = false;
@@ -55,6 +66,7 @@ async function saveTransactionBatch(entries) {
     review.replaceChildren();
     submit.textContent = "Review batch";
     error.textContent = "";
+    updateScrollCue();
   }
 
   function addRow() {
@@ -162,6 +174,7 @@ async function saveTransactionBatch(entries) {
     if (isAppLocked()) return;
     openModalHelper(modal.id);
     if (!rows.children.length) addRow();
+    updateScrollCue();
   };
   add.onclick = addRow;
   rows.onclick = event => {

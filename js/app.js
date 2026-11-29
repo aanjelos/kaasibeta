@@ -196,9 +196,14 @@ function initializeUI(isRefresh = false) {
   const advancedFiltersAccordion = $("#advancedFiltersAccordion");
   const resetAdvancedFiltersBtn = $("#resetAdvancedFiltersBtn");
   
+  const setAdvancedFiltersExpanded = expanded => {
+    advancedFiltersAccordion?.classList.toggle("hidden", !expanded);
+    toggleAdvancedFiltersBtn?.setAttribute("aria-expanded", String(expanded));
+  };
+
   if (bindOnce && toggleAdvancedFiltersBtn && advancedFiltersAccordion) {
     toggleAdvancedFiltersBtn.addEventListener("click", () => {
-      advancedFiltersAccordion.classList.toggle("hidden");
+      setAdvancedFiltersExpanded(advancedFiltersAccordion.classList.contains("hidden"));
     });
   }
 
@@ -264,9 +269,7 @@ function initializeUI(isRefresh = false) {
     if ($("#filterMinAmount")) $("#filterMinAmount").value = "";
     if ($("#filterMaxAmount")) $("#filterMaxAmount").value = "";
     
-    if (advancedFiltersAccordion) {
-      advancedFiltersAccordion.classList.add("hidden");
-    }
+    setAdvancedFiltersExpanded(false);
 
     const monthlySearchInput = $("#monthlySearchInput");
     const clearMonthlySearchBtn = $("#clearMonthlySearchBtn");
@@ -313,10 +316,7 @@ function initializeUI(isRefresh = false) {
     }
 
     // 5. Expand advanced filters to show the active state
-    const advancedFiltersAccordion = $("#advancedFiltersAccordion");
-    if (advancedFiltersAccordion) {
-      advancedFiltersAccordion.classList.remove("hidden");
-    }
+    setAdvancedFiltersExpanded(true);
 
     // 6. Set current month tab to active
     const currentMonth = new Date().getMonth();
@@ -498,8 +498,7 @@ function initializeUI(isRefresh = false) {
     };
 
     ccHistorySearchInput.addEventListener("input", () => {
-      const searchTerm = ccHistorySearchInput.value.trim();
-      clearCcHistorySearchBtn.classList.toggle("hidden", !searchTerm);
+      clearCcHistorySearchBtn.disabled = !ccHistorySearchInput.value.trim();
       clearTimeout(ccHistorySearchDebounceTimer);
       ccHistorySearchDebounceTimer = setTimeout(triggerCcSearch, 400);
     });
@@ -507,7 +506,7 @@ function initializeUI(isRefresh = false) {
     clearCcHistorySearchBtn.addEventListener("click", () => {
       clearTimeout(ccHistorySearchDebounceTimer);
       ccHistorySearchInput.value = "";
-      clearCcHistorySearchBtn.classList.add("hidden");
+      clearCcHistorySearchBtn.disabled = true;
       triggerCcSearch();
       ccHistorySearchInput.focus();
     });

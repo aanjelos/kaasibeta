@@ -153,7 +153,10 @@ const SettingsWorkspace = (() => {
   function navigate(panelId) {
     if (!find(panelId) || selected === panelId) return;
     if (history.state?.openModals?.includes("settingsModal")) {
-      history.pushState({ ...history.state, settingsSection: panelId, settingsDepth: (history.state.settingsDepth || 0) + 1 }, "", "");
+      const depth = history.state.settingsDepth || 0;
+      const next = { ...history.state, settingsSection: panelId, settingsDepth: depth || 1 };
+      if (depth) history.replaceState(next, "", "");
+      else history.pushState(next, "", "");
     }
     show(panelId, true, true);
     if (mobile.matches) {
