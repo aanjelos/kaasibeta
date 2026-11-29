@@ -226,7 +226,7 @@ function initializeUI(isRefresh = false) {
 
         syncMonthlyCategoryFilterLabel();
 
-        if (typeof triggerSearch === "function") triggerSearch();
+        if (typeof triggerSearch === "function") triggerSearch(true);
       }
     });
   }
@@ -352,7 +352,7 @@ function initializeUI(isRefresh = false) {
     }
   };
 
-  const triggerSearch = () => {
+  const triggerSearch = (expandCategoryMatches = false) => {
     clearTimeout(monthlySearchDebounceTimer);
     monthlySearchDebounceTimer = setTimeout(() => {
       const activeTab = $("#monthTabs .tab-button[data-logically-active='true']") || $("#monthTabs .tab-button.active");
@@ -360,7 +360,7 @@ function initializeUI(isRefresh = false) {
         const month = parseInt(activeTab.dataset.month);
         const year = parseInt(activeTab.dataset.year);
         const searchTerm = monthlySearchInput.value.trim();
-        renderMonthlyDetails(month, year, new Set(), false, searchTerm, true);
+        renderMonthlyDetails(month, year, new Set(), false, searchTerm, true, expandCategoryMatches);
       }
     }, 400);
   };

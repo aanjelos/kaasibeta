@@ -2,6 +2,10 @@
 
 Versioned features, bug fixes, and maintenance updates for Kaasi Beta, listed newest first. V8 development builds use `v7.<internal number>m` until the public V8 release. Earlier maintenance builds are in the [V7 changelog](v7%20Changelog/CHANGELOG_v7.md).
 
+## v7.564m
+
+- Expand every matching day when categories are selected from Category Distribution or Advanced Filters.
+
 ## v7.563m
 
 - Add Clear All beside multiple filter chips in All Transactions.

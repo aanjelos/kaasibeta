@@ -1528,7 +1528,8 @@ function renderMonthlyDetails(
   openDayKeys = new Set(),
   isUpdate = false,
   searchTerm = "",
-  isSearchingOrJustCleared = false
+  isSearchingOrJustCleared = false,
+  expandCategoryMatches = false
 ) {
   const container = $("#monthlyDetailsContainer");
 
@@ -1777,8 +1778,8 @@ function renderMonthlyDetails(
     transactionHeader.appendChild(exportButton);
   }
   transactionListSection.appendChild(transactionHeader);
-  function rerenderAfterFilterChange(openDates = [], chipIndex = 0) {
-    renderMonthlyDetails(month, year, new Set(openDates), true, searchTerm);
+  function rerenderAfterFilterChange(expandCategories = false, chipIndex = 0) {
+    renderMonthlyDetails(month, year, new Set(), true, searchTerm, false, expandCategories);
     const chips = $$("#monthlyFilterChips button");
     const target = chips[Math.min(chipIndex, chips.length - 1)] || $("#monthlyTransactionsHeading");
     target?.focus({ preventScroll: true });
@@ -1790,7 +1791,7 @@ function renderMonthlyDetails(
   chipList.setAttribute("role", "group");
   chipList.setAttribute("aria-label", "Active filters");
   const clearFilters = [];
-  function addFilterChip(label, clearFilter) {
+  function addFilterChip(label, clearFilter, expandCategories = false) {
     clearFilters.push(clearFilter);
     const chip = document.createElement("button");
     chip.type = "button";
@@ -1800,7 +1801,7 @@ function renderMonthlyDetails(
     const index = chipList.children.length;
     chip.onclick = () => {
       clearFilter();
-      rerenderAfterFilterChange([], index);
+      rerenderAfterFilterChange(expandCategories, index);
     };
     chipList.appendChild(chip);
   }
@@ -1827,7 +1828,7 @@ function renderMonthlyDetails(
     addFilterChip(checkbox.value, () => {
       checkbox.checked = false;
       syncMonthlyCategoryFilterLabel();
-    });
+    }, true);
   }
   if (filterMinAmount || filterMaxAmount) {
     const amountLabel = filterMinAmount && filterMaxAmount ? `${formatCurrency(Number(filterMinAmount))} – ${formatCurrency(Number(filterMaxAmount))}` :
@@ -1941,7 +1942,7 @@ function renderMonthlyDetails(
       if (note) dayTransactionsContainer.appendChild(renderDailyNote(note));
 
       const shouldBeOpenInitially =
-        (searchTerm && dayData.transactions.length > 0) ||
+        ((searchTerm || (expandCategoryMatches && selectedCategories.size > 0)) && dayData.transactions.length > 0) ||
         (!searchTerm && openDayKeys.has(dayData.dayKey));
 
       dayHeader.setAttribute("aria-expanded", String(shouldBeOpenInitially));
@@ -2089,10 +2090,7 @@ function renderMonthlyDetails(
       if (checkbox) li.firstElementChild.onclick = () => {
         checkbox.checked = !checkbox.checked;
         syncMonthlyCategoryFilterLabel();
-        const openDates = checkbox.checked ? distributionTransactions.filter(transaction =>
-          transaction.type === "expense" && distributionCategory(transaction) === category
-        ).map(transaction => transaction.date) : [];
-        rerenderAfterFilterChange(openDates);
+        rerenderAfterFilterChange(true);
       };
       else li.firstElementChild.disabled = true;
       categoryDots.set(category, li.querySelector(".monthly-category-dot"));
