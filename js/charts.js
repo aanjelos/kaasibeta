@@ -474,9 +474,10 @@ function renderMonthlyOverviewChart() {
   if (!canvas) return;
 
   const chartTitleEl = $("#dashboardChartTitle");
-  const toggleBtn = $("#toggleChartBtn");
-  const toggleBtnIcon = toggleBtn ? toggleBtn.querySelector("i") : null;
-
+  const dailyView = dashboardChartState === "monthly";
+  document.querySelectorAll("[data-chart-view]").forEach(button => {
+    button.setAttribute("aria-pressed", String(button.dataset.chartView === dashboardChartState));
+  });
 
   const ctx = canvas.getContext("2d");
 
@@ -517,13 +518,9 @@ function renderMonthlyOverviewChart() {
   let chartLabels, chartDatasets;
 
   // --- LOGIC FOR MONTHLY (DAILY) EXPENSE VIEW ---
-  if (dashboardChartState === "monthly") {
+  if (dailyView) {
     if (chartTitleEl)
       chartTitleEl.textContent = "Daily Expenses (Current Month)";
-    if (toggleBtnIcon) {
-      toggleBtnIcon.className = "fas fa-calendar-alt fa-lg";
-      toggleBtn.dataset.tooltip = "Switch to Yearly View";
-    }
 
     const now = new Date();
     const currentMonth = now.getMonth();
@@ -563,10 +560,6 @@ function renderMonthlyOverviewChart() {
     const monthCount = window.matchMedia("(max-width: 639px)").matches ? 6 : 12;
     if (chartTitleEl)
       chartTitleEl.textContent = `Monthly Income vs Expenses (Last ${monthCount} Months)`;
-    if (toggleBtnIcon) {
-      toggleBtnIcon.className = "fas fa-chart-line fa-lg";
-      toggleBtn.dataset.tooltip = "Switch to Daily Expense View";
-    }
 
     chartLabels = [];
     const incomeData = [];
@@ -671,10 +664,13 @@ function renderMonthlyOverviewChart() {
     
     // Update theme-dependent options in case the user toggled light/dark mode
     if (monthlyOverviewChartInstance.options && monthlyOverviewChartInstance.options.scales) {
-      monthlyOverviewChartInstance.options.scales.x.offset = (dashboardChartState === "monthly");
+      monthlyOverviewChartInstance.options.scales.x.offset = dailyView;
+      monthlyOverviewChartInstance.options.scales.x.ticks.autoSkip = !dailyView;
+      monthlyOverviewChartInstance.options.scales.x.ticks.maxRotation = dailyView ? 0 : 50;
       monthlyOverviewChartInstance.options.scales.y.ticks.color = chartTickColor;
       monthlyOverviewChartInstance.options.scales.y.grid.color = chartGridColor;
       monthlyOverviewChartInstance.options.scales.x.ticks.color = chartTickColor;
+      monthlyOverviewChartInstance.options.plugins.legend.display = !dailyView;
       monthlyOverviewChartInstance.options.plugins.legend.labels.color = chartLegendColor;
       monthlyOverviewChartInstance.options.plugins.tooltip.backgroundColor = chartTooltipBg;
       monthlyOverviewChartInstance.options.plugins.tooltip.titleColor = chartTooltipText;
@@ -709,14 +705,27 @@ function renderMonthlyOverviewChart() {
             grid: { color: chartGridColor, drawBorder: false },
           },
           x: {
-            ticks: { color: chartTickColor },
+            ticks: {
+              color: chartTickColor,
+              autoSkip: !dailyView,
+              maxRotation: dailyView ? 0 : 50,
+              callback(value) {
+                const label = this.getLabelForValue(value);
+                if (!this.options.offset || this.chart.width >= 440) return label;
+                const lastDay = this.chart.data.labels.length;
+                return label === lastDay || ((label - 1) % 5 === 0 && lastDay - label >= 3)
+                  ? label
+                  : "";
+              },
+            },
             grid: { display: false },
-            offset: (dashboardChartState === "monthly"),
+            offset: dailyView,
           },
         },
         plugins: {
           legend: {
             position: "top",
+            display: !dailyView,
             labels: {
               color: chartLegendColor,
               usePointStyle: true,
@@ -735,6 +744,12 @@ function renderMonthlyOverviewChart() {
             cornerRadius: 4,
             usePointStyle: true,
             callbacks: {
+              title(items) {
+                if (dashboardChartState !== "monthly" || !items.length) return items[0]?.label;
+                const today = new Date();
+                const day = new Date(today.getFullYear(), today.getMonth(), items[0].dataIndex + 1);
+                return day.toLocaleDateString(undefined, { month: "short", day: "numeric" });
+              },
               label: (c) =>
                 `${c.dataset.label || ""}: ${formatCurrency(c.parsed.y)}`,
             },

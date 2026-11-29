@@ -728,6 +728,45 @@ select:focus {
 /* ------------------------- */
 /* --- CHARTS --- */
 /* ------------------------- */
+.dashboard-chart-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem 1rem;
+  margin-bottom: 1rem;
+}
+
+.dashboard-chart-view {
+  display: inline-flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 8px;
+  background: var(--bg-primary);
+}
+
+.dashboard-chart-view button {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 36px;
+  border-radius: 5px;
+  color: var(--text-secondary);
+}
+
+.dashboard-chart-view button:hover,
+.dashboard-chart-view button[aria-pressed="true"] {
+  background: var(--button-secondary-bg);
+  color: var(--accent-primary);
+}
+
+@media (pointer: coarse) {
+  .dashboard-chart-view button {
+    width: 44px;
+    height: 44px;
+  }
+}
+
 .chart-container {
   position: relative;
   width: 100%;

@@ -67,11 +67,12 @@ function initializeUI(isRefresh = false) {
   // --- Header & Footer Button Event Listeners ---
   $("#settingsBtn").onclick = openSettingsModal;
 
-  $("#toggleChartBtn").onclick = () => {
-    dashboardChartState =
-      dashboardChartState === "yearly" ? "monthly" : "yearly";
-    renderMonthlyOverviewChart();
-  };
+  document.querySelectorAll("[data-chart-view]").forEach(button => {
+    button.onclick = () => {
+      dashboardChartState = button.dataset.chartView;
+      renderMonthlyOverviewChart();
+    };
+  });
 
   $("#monthlyViewBtn").onclick = () => {
     const yearSelector = $("#yearSelector");
