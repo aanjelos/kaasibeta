@@ -2,6 +2,10 @@
 
 Versioned features, bug fixes, and maintenance updates for Kaasi Beta, listed newest first. V8 development builds use `v7.<internal number>m` until the public V8 release. Earlier maintenance builds are in the [V7 changelog](v7%20Changelog/CHANGELOG_v7.md).
 
+## v7.556m
+
+- Match Settings backgrounds, cards, and fields to the history views in both themes.
+
 ## v7.555m
 
 - Combine the category chart and exact amounts in a sticky desktop card and widen the history views’ click-safe gutter on large screens.
