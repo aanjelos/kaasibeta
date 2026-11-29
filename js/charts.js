@@ -483,7 +483,7 @@ function renderMonthlyOverviewChart() {
   // Get theme-dependent colors for grid lines, ticks, etc.
   const computedStyle = getComputedStyle(document.documentElement);
   const chartGridColor =
-    computedStyle.getPropertyValue("--chart-grid-color").trim() ||
+    computedStyle.getPropertyValue(dashboardChartState === "monthly" ? "--chart-grid-color" : "--overview-line-grid").trim() ||
     "rgba(255,255,255,0.1)";
   const chartTickColor =
     computedStyle.getPropertyValue("--chart-tick-color").trim() || "#aaa";
@@ -496,7 +496,6 @@ function renderMonthlyOverviewChart() {
     computedStyle.getPropertyValue("--chart-tooltip-text").trim() || "#fff";
 
   // Use CSS variables for income/expense instead of hardcoded hexes
-  const incomeColor = computedStyle.getPropertyValue("--chart-income-color").trim() || computedStyle.getPropertyValue("--income-color").trim() || "#2a9d8f";
   const expenseColor = computedStyle.getPropertyValue("--chart-expense-color").trim() || computedStyle.getPropertyValue("--expense-color").trim() || "#e74c3c";
 
   const hexToRgba = (hex, alpha = 0.3) => {
@@ -596,33 +595,31 @@ function renderMonthlyOverviewChart() {
     }
 
     chartDatasets = [
-      {
-        label: "Income",
-        data: incomeData,
-        borderColor: incomeColor,
-        backgroundColor: hexToRgba(incomeColor, 0.3),
-        fill: true,
-        tension: 0.4,
-        pointBackgroundColor: incomeColor,
-        pointBorderColor: "#fff",
-        pointHoverRadius: 6,
-        pointHoverBackgroundColor: "#fff",
-        pointHoverBorderColor: incomeColor,
-      },
-      {
-        label: "Expenses",
-        data: expenseData,
-        borderColor: expenseColor,
-        backgroundColor: hexToRgba(expenseColor, 0.3),
-        fill: true,
-        tension: 0.4,
-        pointBackgroundColor: expenseColor,
-        pointBorderColor: "#fff",
-        pointHoverRadius: 6,
-        pointHoverBackgroundColor: "#fff",
-        pointHoverBorderColor: expenseColor,
-      },
-    ];
+      ["Income", incomeData, "--overview-line-income"],
+      ["Expenses", expenseData, "--overview-line-expense"],
+    ].map(([label, data, colorToken]) => {
+      const color = computedStyle.getPropertyValue(colorToken).trim();
+      return {
+        label,
+        data,
+        borderColor: color,
+        borderWidth: 1.75,
+        backgroundColor: ({ chart }) => {
+          const area = chart.chartArea;
+          if (!area) return hexToRgba(color, 0.08);
+          const fade = chart.ctx.createLinearGradient(0, area.top, 0, area.bottom);
+          fade.addColorStop(0, hexToRgba(color, 0.14));
+          fade.addColorStop(1, hexToRgba(color, 0));
+          return fade;
+        },
+        fill: "origin",
+        cubicInterpolationMode: "monotone",
+        pointBackgroundColor: color,
+        pointBorderWidth: 0,
+        pointRadius: 2,
+        pointHoverRadius: 4,
+      };
+    });
   }
 
   // --- Create or Update the Chart ---
