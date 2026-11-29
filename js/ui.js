@@ -815,7 +815,6 @@ function openModalHelper(modalId) {
       if (!heading.id) heading.id = `${modalId}Heading`;
       modal.setAttribute('aria-labelledby', heading.id);
     }
-    if (modal.classList.contains("history-page")) modal.inert = false;
     modal.style.display = "block";
     updateBodyScrollState();
     
@@ -850,9 +849,7 @@ window.addEventListener("popstate", (event) => {
     if (id === 'initialSetupModal' && !state?.settings?.initialSetupDone) return;
     const m = $(`#${id}`);
     if (m) {
-      const isOpen = targetOpenModals.includes(id);
-      if (m.classList.contains("history-page")) m.inert = !isOpen;
-      if (isOpen) {
+      if (targetOpenModals.includes(id)) {
         m.style.display = "block";
       } else if (m.style.display === "block") {
         m.style.display = "none";
@@ -899,7 +896,6 @@ function closeModal(modalId) {
     }
   }
   if (modal) {
-    if (modal.classList.contains("history-page")) modal.inert = true;
     modal.style.display = "none";
     updateBodyScrollState();
   }

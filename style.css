@@ -1,26 +1,6 @@
 /* Kaasi - Expense Tracker - style.css */
 
 .modal.history-page { background: var(--bg-secondary); backdrop-filter: none; }
-@supports (transition-behavior: allow-discrete) {
-  @media (prefers-reduced-motion: no-preference) {
-    .modal.history-page {
-      animation: none;
-      transition: opacity 190ms cubic-bezier(.2, .7, .2, 1), display 190ms allow-discrete;
-    }
-    .modal.history-page[inert] { opacity: 0; }
-    @starting-style {
-      .modal.history-page { opacity: 0; }
-    }
-  }
-  @media (max-width: 760px) and (prefers-reduced-motion: no-preference) {
-    .modal.history-page { overflow-x: hidden; }
-    .history-page > .modal-content.max-w-4xl { transition: translate 190ms cubic-bezier(.2, .7, .2, 1); }
-    .history-page[inert] > .modal-content { translate: 18px 0; }
-    @starting-style {
-      .history-page > .modal-content { translate: 18px 0; }
-    }
-  }
-}
 :root:not([data-theme="light"]) .modal.history-page { background: var(--bg-primary); }
 :root:not([data-theme="light"]) .history-page :is(.monthly-view-summary-card, .monthly-view-day-header, .monthly-category-distribution, #ccBulkPaymentBar) {
   background-color: var(--bg-secondary);
