@@ -2265,6 +2265,8 @@ function openCcHistoryModal() {
   // --- Reset state on open ---
   ccHistoryFilter = "unpaid"; // Default filter
   let selectionMode = false;
+  let showAllUnpaidDates = true;
+  let monthTabsKey;
   if (searchInput) searchInput.value = "";
   if (clearSearchBtn) clearSearchBtn.classList.add("hidden");
 
@@ -2277,38 +2279,52 @@ function openCcHistoryModal() {
 
   // --- Populate Month Tabs ---
   const renderMonthTabs = () => {
-    monthTabsContainer.innerHTML = "";
     const shortMonths = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
     const fullMonths = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
     
-    // determine selected year globally
-    ccSelectedYear = parseInt(yearSelector.value) || ccSelectedYear;
-    
-    shortMonths.forEach((monthStr, index) => {
-      // Calculate if this month has any transactions matching the current filter
-      let hasData = (state.creditCard.transactions || []).some(t => {
-        const d = new Date(t.date);
-        if (d.getFullYear() !== ccSelectedYear || d.getMonth() !== index) return false;
-        if (ccHistoryFilter === "paid" && !t.paidOff) return false;
-        // if unpaid, it's bypassed entirely anyway, but just in case
-        if (ccHistoryFilter === "unpaid" && t.paidOff) return false;
-        return true;
-      });
+    const unpaid = ccHistoryFilter === "unpaid";
+    const allDates = unpaid && showAllUnpaidDates;
+    const availableMonths = new Set();
+    for (const transaction of state.creditCard.transactions || []) {
+      if (unpaid && transaction.paidOff) continue;
+      if (ccHistoryFilter === "paid" && !transaction.paidOff) continue;
+      const date = new Date(transaction.date);
+      if (date.getFullYear() === ccSelectedYear) availableMonths.add(date.getMonth());
+    }
+    const key = JSON.stringify([ccHistoryFilter, ccSelectedYear, ccSelectedMonth, allDates, [...availableMonths]]);
+    if (key === monthTabsKey) return;
+    monthTabsKey = key;
+    monthTabsContainer.innerHTML = "";
 
+    const addTab = (label, active, select, hasData = true) => {
       const btn = document.createElement("button");
-      btn.className = `tab-button !px-3 !py-1.5 !text-sm whitespace-nowrap ${index === ccSelectedMonth ? "active" : ""}`;
-      if (!hasData) {
-        btn.classList.add("opacity-40"); // Dim months with no data
-      }
-      btn.innerHTML = `
-        <span class="inline md:hidden">${fullMonths[index]}</span>
-        <span class="hidden md:inline">${monthStr}</span>
-      `;
+      btn.type = "button";
+      btn.className = "tab-button !px-3 !py-1.5 !text-sm whitespace-nowrap";
+      btn.classList.toggle("active", active);
+      btn.classList.toggle("opacity-40", !hasData);
+      btn.setAttribute("aria-pressed", String(active));
+      btn.innerHTML = label;
       btn.onclick = () => {
-        ccSelectedMonth = index;
+        select();
         renderFilteredCcList();
       };
       monthTabsContainer.appendChild(btn);
+    };
+
+    if (unpaid) {
+      addTab("All Dates", allDates, () => { showAllUnpaidDates = true; });
+    }
+    shortMonths.forEach((monthStr, index) => {
+      if (unpaid && !availableMonths.has(index) && (allDates || index !== ccSelectedMonth)) return;
+      addTab(
+        `<span class="inline md:hidden">${fullMonths[index]}</span><span class="hidden md:inline">${monthStr}</span>`,
+        !allDates && index === ccSelectedMonth,
+        () => {
+          if (unpaid) showAllUnpaidDates = false;
+          ccSelectedMonth = index;
+        },
+        availableMonths.has(index)
+      );
     });
 
     if (typeof updateTabIndicator === 'function') updateTabIndicator('ccMonthTabs');
@@ -2317,7 +2333,7 @@ function openCcHistoryModal() {
     setTimeout(() => {
       const activeBtn = monthTabsContainer.querySelector('.tab-button.active');
       if (activeBtn) {
-        activeBtn.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+        monthTabsContainer.scrollLeft = activeBtn.offsetLeft - (monthTabsContainer.clientWidth - activeBtn.offsetWidth) / 2;
       }
     }, 10);
   };
@@ -2328,18 +2344,12 @@ function openCcHistoryModal() {
       btn.setAttribute("aria-pressed", String(btn.dataset.filter === ccHistoryFilter));
     });
     ccSelectedYear = parseInt(yearSelector.value);
-    const navRow = $("#ccHistoryNavigationRow");
     if (ccHistoryFilter === "paid") selectionMode = false;
     const selectionButton = document.getElementById("ccSelectMultipleBtn");
     selectionButton.hidden = ccHistoryFilter === "paid";
     updateCcSelectionControl(selectionButton, selectionMode);
     
-    if (ccHistoryFilter === "unpaid") {
-      if (navRow) navRow.style.display = "none";
-    } else {
-      if (navRow) navRow.style.display = "flex";
-      renderMonthTabs();
-    }
+    renderMonthTabs();
 
     const searchTerm = searchInput.value.trim().toLowerCase();
 
@@ -2352,8 +2362,7 @@ function openCcHistoryModal() {
         if (ccHistoryFilter === "unpaid" && t.paidOff) return false;
         if (ccHistoryFilter === "paid" && !t.paidOff) return false;
 
-        // If not unpaid, strictly filter by year and month
-        if (ccHistoryFilter !== "unpaid") {
+        if (ccHistoryFilter !== "unpaid" || !showAllUnpaidDates) {
           if (tDate.getFullYear() !== ccSelectedYear) return false;
           if (tDate.getMonth() !== ccSelectedMonth) return false;
         }
@@ -2565,6 +2574,7 @@ function openCcHistoryModal() {
 
   // --- Setup Event Listeners ---
   yearSelector.onchange = () => {
+    if (ccHistoryFilter === "unpaid") showAllUnpaidDates = false;
     ccSelectedYear = parseInt(yearSelector.value);
     renderFilteredCcList();
   };
