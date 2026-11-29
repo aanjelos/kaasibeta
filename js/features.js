@@ -1194,6 +1194,7 @@ function refreshMonthlyViewIfRelevant(dateString, expandDay = false) {
 }
 
 let monthlyPieChartInstance = null;
+let monthlyDistributionCategory = null;
 
 function populateHistoryYears(selectedYear) {
   const selector = $("#yearSelector");
@@ -1427,6 +1428,7 @@ function setupMonthlyView() {
   populateHistoryYears(currentYear);
 
   yearSelector.onchange = () => {
+    monthlyDistributionCategory = null;
     const monthlySearchInput = $("#monthlySearchInput");
     const clearMonthlySearchBtn = $("#clearMonthlySearchBtn");
     if (monthlySearchInput) {
@@ -1669,6 +1671,12 @@ function renderMonthlyDetails(
   if (state.categories && Array.isArray(state.categories)) {
     state.categories.forEach((cat) => (categoryTotals[cat] = 0));
   }
+  const distributionCategory = transaction => {
+    const category = transaction.category || "Other";
+    return Object.hasOwn(categoryTotals, category) ? category : "Other";
+  };
+  const matchesDistributionCategory = (transaction, category) =>
+    transaction.type === "expense" && distributionCategory(transaction) === category;
 
   // For the last month comparison, we'll keep it strictly to the previous month of the selected tab
   let lastMonthTotalExpense = 0;
@@ -1698,12 +1706,8 @@ function renderMonthlyDetails(
         totalExpense += t.amount;
       }
       
-      if (categoryTotals[category] !== undefined) {
-        categoryTotals[category] += t.amount;
-      } else {
-        if (!categoryTotals["Other"]) categoryTotals["Other"] = 0;
-        categoryTotals["Other"] += t.amount;
-      }
+      const distributionKey = distributionCategory(t);
+      categoryTotals[distributionKey] = (categoryTotals[distributionKey] || 0) + t.amount;
     }
   });
 
@@ -1748,6 +1752,8 @@ function renderMonthlyDetails(
 
   const title = document.createElement("h3");
   title.className = "text-lg font-semibold";
+  title.id = "monthlyTransactionsHeading";
+  title.tabIndex = -1;
   title.textContent = `Transactions ${
     searchTerm ? `(Matching "${searchTerm}")` : ""
   }`;
@@ -1761,10 +1767,30 @@ function renderMonthlyDetails(
   exportButton.onclick = generateMonthlyPdfReport; // Attach event listener here
 
   transactionHeader.appendChild(title);
-  if (!hasAdvancedFilters && !searchTerm) {
+  if (!hasAdvancedFilters && !searchTerm && monthlyDistributionCategory === null) {
     transactionHeader.appendChild(exportButton);
   }
   transactionListSection.appendChild(transactionHeader);
+  function setDistributionCategory(category) {
+    monthlyDistributionCategory = category;
+    const openDates = category === null ? [] : transactionsToDisplay
+      .filter(transaction => matchesDistributionCategory(transaction, category))
+      .map(transaction => transaction.date);
+    renderMonthlyDetails(month, year, new Set(openDates), true, searchTerm);
+    const target = category === null ? $("#monthlyTransactionsHeading") : $("#clearMonthlyDistributionCategory");
+    target?.focus({ preventScroll: true });
+    target?.scrollIntoView({ block: "nearest" });
+  }
+  if (monthlyDistributionCategory !== null) {
+    const chip = document.createElement("button");
+    chip.type = "button";
+    chip.id = "clearMonthlyDistributionCategory";
+    chip.className = "monthly-category-filter-chip";
+    chip.setAttribute("aria-label", `Clear category filter: ${monthlyDistributionCategory}`);
+    chip.innerHTML = `<span>${escapeHTML(monthlyDistributionCategory)}</span><i class="fas fa-times" aria-hidden="true"></i>`;
+    chip.onclick = () => setDistributionCategory(null);
+    transactionListSection.appendChild(chip);
+  }
   // --- END FIX ---
 
   const notesByDay = new Map((state.dailyNotes || []).map(note => [note.id, note]));
@@ -1775,8 +1801,12 @@ function renderMonthlyDetails(
     }
     return transactionsByDay.get(dayKey);
   }
-  for (const transaction of transactionsToDisplay) historyDay(transaction.date).transactions.push(transaction);
-  if (!searchLower && filterType === "all" && isAllCategories && !filterMinAmount && !filterMaxAmount) {
+  for (const transaction of transactionsToDisplay) {
+    if (monthlyDistributionCategory === null || matchesDistributionCategory(transaction, monthlyDistributionCategory)) {
+      historyDay(transaction.date).transactions.push(transaction);
+    }
+  }
+  if (monthlyDistributionCategory === null && !searchLower && filterType === "all" && isAllCategories && !filterMinAmount && !filterMaxAmount) {
     for (const date of notesByDay.keys()) {
       if (isDateInHistory(date)) historyDay(date);
     }
@@ -1784,7 +1814,8 @@ function renderMonthlyDetails(
 
   if (transactionsByDay.size === 0) {
     const noTransactionsDiv = document.createElement("div");
-    const msg = searchTerm ? "No transactions match your search" : "No transactions for this period";
+    const msg = monthlyDistributionCategory !== null ? "No transactions match this category and your current filters" :
+      searchTerm ? "No transactions match your search" : "No transactions for this period";
     noTransactionsDiv.innerHTML = `<div class="flex flex-col items-center justify-center py-12 text-gray-500"><i class="fas fa-search text-4xl mb-3 opacity-40"></i><p class="text-sm font-medium">${msg}</p></div>`;
     transactionListSection.appendChild(noTransactionsDiv);
   } else {
@@ -1993,10 +2024,13 @@ function renderMonthlyDetails(
       const isExcluded = isCategoryExcluded(category, 'excludeFromMonthlyTotals');
       const li = document.createElement("li");
       const opacityClass = isExcluded ? "opacity-50" : "";
-      const tooltip = isExcluded ? `data-tooltip="${escapeHTML(category)} (Hidden Category)"` : `data-tooltip="${escapeHTML(category)}"`;
-      li.innerHTML = `<span class="monthly-category-label ${opacityClass}" ${tooltip}><span class="monthly-category-dot" aria-hidden="true"></span><span class="truncate">${escapeHTML(category)}</span></span><span class="font-medium whitespace-nowrap tabular-nums ${opacityClass}" ${tooltip}>${formatCurrency(
-        amount
-      )}</span>`;
+      li.innerHTML = `
+        <button type="button" class="monthly-category-filter-row ${opacityClass}" aria-pressed="${monthlyDistributionCategory === category}">
+          <span class="monthly-category-label"><span class="monthly-category-dot" aria-hidden="true"></span><span class="monthly-category-name">${escapeHTML(category)}</span></span>
+          <span class="font-medium tabular-nums">${formatCurrency(amount)}</span>
+          ${isExcluded ? '<span class="sr-only">Excluded from monthly totals</span>' : ''}
+        </button>`;
+      li.firstElementChild.onclick = () => setDistributionCategory(monthlyDistributionCategory === category ? null : category);
       categoryDots.set(category, li.querySelector(".monthly-category-dot"));
       categoryList.appendChild(li);
     });

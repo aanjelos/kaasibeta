@@ -258,6 +258,7 @@ function initializeUI(isRefresh = false) {
   }
 
   window.resetAdvancedFiltersAndSearch = (triggerSearchAfter = true) => {
+    monthlyDistributionCategory = null;
     const activeTab = $("#monthTabs .tab-button[data-logically-active='true']") || $("#monthTabs .tab-button.active");
     if (activeTab) {
       const month = parseInt(activeTab.dataset.month);

@@ -2,6 +2,11 @@
 
 Versioned features, bug fixes, and maintenance updates for Kaasi Beta, listed newest first. V8 development builds use `v7.<internal number>m` until the public V8 release. Earlier maintenance builds are in the [V7 changelog](v7%20Changelog/CHANGELOG_v7.md).
 
+## v7.561m
+
+- Filter the transaction list from Category Distribution with a removable filter chip and wrapping category names.
+- Remove redundant tooltips from the category breakdown and Filters control.
+
 ## v7.560m
 
 - Restore the original income and expense colors on transaction descriptions and daily spending totals in All Transactions.
