@@ -204,7 +204,6 @@ function initializeUI(isRefresh = false) {
   // --- Multi-Select Category Logic ---
   const filterCategoryBtn = $("#filterCategoryBtn");
   const filterCategoryDropdown = $("#filterCategoryDropdown");
-  const filterCategoryBtnText = $("#filterCategoryBtnText");
 
   if (bindOnce && filterCategoryBtn && filterCategoryDropdown) {
     filterCategoryBtn.addEventListener("click", (e) => {
@@ -221,36 +220,11 @@ function initializeUI(isRefresh = false) {
     filterCategoryDropdown.addEventListener("change", (e) => {
       if (typeof Milestones !== 'undefined') Milestones.track('search_filters');
       if (e.target.tagName.toLowerCase() === "input" && e.target.type === "checkbox") {
-        const isAllCheckbox = e.target.id === "filterCategoryAll";
-        const allCheckboxes = Array.from(filterCategoryDropdown.querySelectorAll(".filter-category-checkbox"));
-        const masterCheckbox = document.getElementById("filterCategoryAll");
-        
-        if (isAllCheckbox) {
-          if (e.target.checked) {
-            allCheckboxes.forEach(cb => cb.checked = false);
-          } else {
-            // Can't uncheck 'All' directly without selecting something else
-            e.target.checked = true;
-          }
-        } else {
-          if (e.target.checked) {
-            if (masterCheckbox) masterCheckbox.checked = false;
-          } else {
-            const anyChecked = allCheckboxes.some(cb => cb.checked);
-            if (!anyChecked && masterCheckbox) masterCheckbox.checked = true;
-          }
+        if (e.target.id === "filterCategoryAll" && e.target.checked) {
+          filterCategoryDropdown.querySelectorAll(".filter-category-checkbox").forEach(cb => cb.checked = false);
         }
 
-        // Update Button Text
-        const checkedCount = allCheckboxes.filter(cb => cb.checked).length;
-        if (masterCheckbox && masterCheckbox.checked || checkedCount === 0) {
-          if (filterCategoryBtnText) filterCategoryBtnText.textContent = "All Categories";
-        } else if (checkedCount === 1) {
-          const selectedLabel = allCheckboxes.find(cb => cb.checked).value;
-          if (filterCategoryBtnText) filterCategoryBtnText.textContent = selectedLabel;
-        } else {
-          if (filterCategoryBtnText) filterCategoryBtnText.textContent = `${checkedCount} Selected`;
-        }
+        syncMonthlyCategoryFilterLabel();
 
         if (typeof triggerSearch === "function") triggerSearch();
       }
@@ -258,7 +232,6 @@ function initializeUI(isRefresh = false) {
   }
 
   window.resetAdvancedFiltersAndSearch = (triggerSearchAfter = true) => {
-    monthlyDistributionCategory = null;
     const activeTab = $("#monthTabs .tab-button[data-logically-active='true']") || $("#monthTabs .tab-button.active");
     if (activeTab) {
       const month = parseInt(activeTab.dataset.month);
@@ -284,9 +257,7 @@ function initializeUI(isRefresh = false) {
     if (filterCategoryDropdown) {
       const allCheckboxes = filterCategoryDropdown.querySelectorAll(".filter-category-checkbox");
       allCheckboxes.forEach(cb => cb.checked = false);
-      const masterCheckbox = document.getElementById("filterCategoryAll");
-      if (masterCheckbox) masterCheckbox.checked = true;
-      if (filterCategoryBtnText) filterCategoryBtnText.textContent = "All Categories";
+      syncMonthlyCategoryFilterLabel();
     }
 
     if ($("#filterMinAmount")) $("#filterMinAmount").value = "";
@@ -329,32 +300,10 @@ function initializeUI(isRefresh = false) {
     const filterCategoryDropdown = $("#filterCategoryDropdown");
     if (filterCategoryDropdown && categories && categories.length > 0) {
       const allCheckboxes = filterCategoryDropdown.querySelectorAll(".filter-category-checkbox");
-      const masterCheckbox = document.getElementById("filterCategoryAll");
-      
-      if (masterCheckbox) masterCheckbox.checked = false;
-      
-      let checkedCount = 0;
-      let checkedLabel = "";
       allCheckboxes.forEach(cb => {
-        if (categories.includes(cb.value)) {
-          cb.checked = true;
-          checkedCount++;
-          checkedLabel = cb.nextElementSibling ? cb.nextElementSibling.textContent : cb.value;
-        } else {
-          cb.checked = false;
-        }
+        cb.checked = categories.includes(cb.value);
       });
-      
-      const filterCategoryBtnText = $("#filterCategoryBtnText");
-      if (filterCategoryBtnText) {
-        if (checkedCount === 1) {
-          filterCategoryBtnText.textContent = checkedLabel;
-        } else if (checkedCount > 1) {
-          filterCategoryBtnText.textContent = `${checkedCount} Categories`;
-        } else {
-          filterCategoryBtnText.textContent = "All Categories";
-        }
-      }
+      syncMonthlyCategoryFilterLabel();
     }
 
     // 4. Set filter type to 'expense'

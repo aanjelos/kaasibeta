@@ -2,6 +2,11 @@
 
 Versioned features, bug fixes, and maintenance updates for Kaasi Beta, listed newest first. V8 development builds use `v7.<internal number>m` until the public V8 release. Earlier maintenance builds are in the [V7 changelog](v7%20Changelog/CHANGELOG_v7.md).
 
+## v7.562m
+
+- Restore compact category rows and share their selection with Advanced Filters.
+- Show individually removable chips for date, type, category, and amount filters.
+
 ## v7.561m
 
 - Filter the transaction list from Category Distribution with a removable filter chip and wrapping category names.

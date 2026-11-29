@@ -1194,7 +1194,15 @@ function refreshMonthlyViewIfRelevant(dateString, expandDay = false) {
 }
 
 let monthlyPieChartInstance = null;
-let monthlyDistributionCategory = null;
+
+function syncMonthlyCategoryFilterLabel() {
+  const checked = $$("#filterCategoryDropdown .filter-category-checkbox:checked");
+  const allCategories = $("#filterCategoryAll");
+  const label = $("#filterCategoryBtnText");
+  if (allCategories) allCategories.checked = checked.length === 0;
+  if (label) label.textContent = checked.length === 0 ? "All Categories" :
+    checked.length === 1 ? checked[0].value : `${checked.length} Selected`;
+}
 
 function populateHistoryYears(selectedYear) {
   const selector = $("#yearSelector");
@@ -1428,7 +1436,6 @@ function setupMonthlyView() {
   populateHistoryYears(currentYear);
 
   yearSelector.onchange = () => {
-    monthlyDistributionCategory = null;
     const monthlySearchInput = $("#monthlySearchInput");
     const clearMonthlySearchBtn = $("#clearMonthlySearchBtn");
     if (monthlySearchInput) {
@@ -1569,7 +1576,9 @@ function renderMonthlyDetails(
   const defaultStartDate = new Date(year, month, 1).toLocaleDateString("en-CA");
   const defaultEndDate = new Date(year, month + 1, 0).toLocaleDateString("en-CA");
 
-  const isCustomDate = (filterStartDate && filterStartDate !== defaultStartDate) || 
+  const dateRangeInput = $("#filterDateRange");
+  const filterTypeInput = $("#filterType");
+  const isCustomDate = (filterStartDate && filterStartDate !== defaultStartDate) ||
                        (filterEndDate && filterEndDate !== defaultEndDate);
 
   const hasAdvancedFilters = isCustomDate || filterType !== "all" || !isAllCategories || filterMinAmount || filterMaxAmount;
@@ -1624,14 +1633,11 @@ function renderMonthlyDetails(
     const localDate = new Date(date + "T00:00:00");
     return localDate.getFullYear() === year && localDate.getMonth() === month;
   };
-  const transactionsToDisplay = state.transactions.filter((t) => {
+  const distributionTransactions = state.transactions.filter((t) => {
     if (isNaN(new Date(t.date + "T00:00:00").getTime()) || !isDateInHistory(t.date)) return false;
 
     // 2. Type Check
     if (filterType !== "all" && t.type !== filterType) return false;
-
-    // 3. Category Check
-    if (!isAllCategories && !selectedCategories.has(t.category)) return false;
 
     // 4. Amount Check
     if (filterMinAmount && t.amount < parseFloat(String(filterMinAmount).replace(/,/g, ''))) return false;
@@ -1657,6 +1663,12 @@ function renderMonthlyDetails(
 
     return true;
   });
+  const knownCategories = new Set(state.categories || []);
+  const distributionCategory = transaction => knownCategories.has(transaction.category) ? transaction.category : "Other";
+  const matchesSelectedCategories = transaction => selectedCategories.has(transaction.category) ||
+    (transaction.type === "expense" && selectedCategories.has(distributionCategory(transaction)));
+  const transactionsToDisplay = isAllCategories ? distributionTransactions :
+    distributionTransactions.filter(matchesSelectedCategories);
 
   transactionsToDisplay.sort(
     (a, b) =>
@@ -1668,15 +1680,11 @@ function renderMonthlyDetails(
   let totalIncome = 0;
   let totalExpense = 0;
   const categoryTotals = Object.create(null);
-  if (state.categories && Array.isArray(state.categories)) {
-    state.categories.forEach((cat) => (categoryTotals[cat] = 0));
+  for (const transaction of distributionTransactions) {
+    if (transaction.type !== "expense") continue;
+    const category = distributionCategory(transaction);
+    categoryTotals[category] = (categoryTotals[category] || 0) + transaction.amount;
   }
-  const distributionCategory = transaction => {
-    const category = transaction.category || "Other";
-    return Object.hasOwn(categoryTotals, category) ? category : "Other";
-  };
-  const matchesDistributionCategory = (transaction, category) =>
-    transaction.type === "expense" && distributionCategory(transaction) === category;
 
   // For the last month comparison, we'll keep it strictly to the previous month of the selected tab
   let lastMonthTotalExpense = 0;
@@ -1706,8 +1714,6 @@ function renderMonthlyDetails(
         totalExpense += t.amount;
       }
       
-      const distributionKey = distributionCategory(t);
-      categoryTotals[distributionKey] = (categoryTotals[distributionKey] || 0) + t.amount;
     }
   });
 
@@ -1767,30 +1773,69 @@ function renderMonthlyDetails(
   exportButton.onclick = generateMonthlyPdfReport; // Attach event listener here
 
   transactionHeader.appendChild(title);
-  if (!hasAdvancedFilters && !searchTerm && monthlyDistributionCategory === null) {
+  if (!hasAdvancedFilters && !searchTerm) {
     transactionHeader.appendChild(exportButton);
   }
   transactionListSection.appendChild(transactionHeader);
-  function setDistributionCategory(category) {
-    monthlyDistributionCategory = category;
-    const openDates = category === null ? [] : transactionsToDisplay
-      .filter(transaction => matchesDistributionCategory(transaction, category))
-      .map(transaction => transaction.date);
+  function rerenderAfterFilterChange(openDates = [], chipIndex = 0) {
     renderMonthlyDetails(month, year, new Set(openDates), true, searchTerm);
-    const target = category === null ? $("#monthlyTransactionsHeading") : $("#clearMonthlyDistributionCategory");
+    const chips = $$("#monthlyFilterChips button");
+    const target = chips[Math.min(chipIndex, chips.length - 1)] || $("#monthlyTransactionsHeading");
     target?.focus({ preventScroll: true });
     target?.scrollIntoView({ block: "nearest" });
   }
-  if (monthlyDistributionCategory !== null) {
+  const chipList = document.createElement("div");
+  chipList.id = "monthlyFilterChips";
+  chipList.className = "monthly-filter-chips";
+  chipList.setAttribute("role", "group");
+  chipList.setAttribute("aria-label", "Active filters");
+  function addFilterChip(label, clearFilter) {
     const chip = document.createElement("button");
     chip.type = "button";
-    chip.id = "clearMonthlyDistributionCategory";
     chip.className = "monthly-category-filter-chip";
-    chip.setAttribute("aria-label", `Clear category filter: ${monthlyDistributionCategory}`);
-    chip.innerHTML = `<span>${escapeHTML(monthlyDistributionCategory)}</span><i class="fas fa-times" aria-hidden="true"></i>`;
-    chip.onclick = () => setDistributionCategory(null);
-    transactionListSection.appendChild(chip);
+    chip.setAttribute("aria-label", `Clear filter: ${label}`);
+    chip.innerHTML = `<span>${escapeHTML(label)}</span><i class="fas fa-times" aria-hidden="true"></i>`;
+    const index = chipList.children.length;
+    chip.onclick = () => {
+      clearFilter();
+      rerenderAfterFilterChange([], index);
+    };
+    chipList.appendChild(chip);
   }
+  if (isCustomDate) {
+    const formatFilterDate = value => new Date(value + "T00:00:00").toLocaleDateString(undefined, {
+      day: "numeric", month: "short", year: "numeric"
+    });
+    const dateLabel = dateRangeInput?.value !== "custom" && dateRangeInput?.value !== "none" ?
+      dateRangeInput?.selectedOptions[0]?.textContent : null;
+    addFilterChip(dateLabel || (filterStartDate && filterEndDate ?
+      `${formatFilterDate(filterStartDate)} – ${formatFilterDate(filterEndDate)}` :
+      filterStartDate ? `From ${formatFilterDate(filterStartDate)}` : `Until ${formatFilterDate(filterEndDate)}`), () => {
+      $("#filterStartDate").value = defaultStartDate;
+      $("#filterEndDate").value = defaultEndDate;
+      dateRangeInput.value = "none";
+      $("#customDateInputs").style.display = "none";
+    });
+  }
+  if (filterType !== "all") {
+    addFilterChip(filterTypeInput.selectedOptions[0].textContent, () => { filterTypeInput.value = "all"; });
+  }
+  const categoryCheckboxes = Array.from(filterCategoryDropdown?.querySelectorAll(".filter-category-checkbox") || []);
+  for (const checkbox of categoryCheckboxes.filter(input => input.checked)) {
+    addFilterChip(checkbox.value, () => {
+      checkbox.checked = false;
+      syncMonthlyCategoryFilterLabel();
+    });
+  }
+  if (filterMinAmount || filterMaxAmount) {
+    const amountLabel = filterMinAmount && filterMaxAmount ? `${formatCurrency(Number(filterMinAmount))} – ${formatCurrency(Number(filterMaxAmount))}` :
+      filterMinAmount ? `At least ${formatCurrency(Number(filterMinAmount))}` : `Up to ${formatCurrency(Number(filterMaxAmount))}`;
+    addFilterChip(amountLabel, () => {
+      $("#filterMinAmount").value = "";
+      $("#filterMaxAmount").value = "";
+    });
+  }
+  if (chipList.children.length) transactionListSection.appendChild(chipList);
   // --- END FIX ---
 
   const notesByDay = new Map((state.dailyNotes || []).map(note => [note.id, note]));
@@ -1801,12 +1846,8 @@ function renderMonthlyDetails(
     }
     return transactionsByDay.get(dayKey);
   }
-  for (const transaction of transactionsToDisplay) {
-    if (monthlyDistributionCategory === null || matchesDistributionCategory(transaction, monthlyDistributionCategory)) {
-      historyDay(transaction.date).transactions.push(transaction);
-    }
-  }
-  if (monthlyDistributionCategory === null && !searchLower && filterType === "all" && isAllCategories && !filterMinAmount && !filterMaxAmount) {
+  for (const transaction of transactionsToDisplay) historyDay(transaction.date).transactions.push(transaction);
+  if (!searchLower && filterType === "all" && isAllCategories && !filterMinAmount && !filterMaxAmount) {
     for (const date of notesByDay.keys()) {
       if (isDateInHistory(date)) historyDay(date);
     }
@@ -1814,7 +1855,7 @@ function renderMonthlyDetails(
 
   if (transactionsByDay.size === 0) {
     const noTransactionsDiv = document.createElement("div");
-    const msg = monthlyDistributionCategory !== null ? "No transactions match this category and your current filters" :
+    const msg = hasAdvancedFilters ? "No transactions match your filters" :
       searchTerm ? "No transactions match your search" : "No transactions for this period";
     noTransactionsDiv.innerHTML = `<div class="flex flex-col items-center justify-center py-12 text-gray-500"><i class="fas fa-search text-4xl mb-3 opacity-40"></i><p class="text-sm font-medium">${msg}</p></div>`;
     transactionListSection.appendChild(noTransactionsDiv);
@@ -2025,12 +2066,21 @@ function renderMonthlyDetails(
       const li = document.createElement("li");
       const opacityClass = isExcluded ? "opacity-50" : "";
       li.innerHTML = `
-        <button type="button" class="monthly-category-filter-row ${opacityClass}" aria-pressed="${monthlyDistributionCategory === category}">
+        <button type="button" class="monthly-category-filter-row ${opacityClass}" aria-pressed="${selectedCategories.has(category)}">
           <span class="monthly-category-label"><span class="monthly-category-dot" aria-hidden="true"></span><span class="monthly-category-name">${escapeHTML(category)}</span></span>
           <span class="font-medium tabular-nums">${formatCurrency(amount)}</span>
           ${isExcluded ? '<span class="sr-only">Excluded from monthly totals</span>' : ''}
         </button>`;
-      li.firstElementChild.onclick = () => setDistributionCategory(monthlyDistributionCategory === category ? null : category);
+      const checkbox = categoryCheckboxes.find(input => input.value === category);
+      if (checkbox) li.firstElementChild.onclick = () => {
+        checkbox.checked = !checkbox.checked;
+        syncMonthlyCategoryFilterLabel();
+        const openDates = checkbox.checked ? distributionTransactions.filter(transaction =>
+          transaction.type === "expense" && distributionCategory(transaction) === category
+        ).map(transaction => transaction.date) : [];
+        rerenderAfterFilterChange(openDates);
+      };
+      else li.firstElementChild.disabled = true;
       categoryDots.set(category, li.querySelector(".monthly-category-dot"));
       categoryList.appendChild(li);
     });

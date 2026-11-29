@@ -1090,13 +1090,14 @@ button.link-style {
 .monthly-category-label { display: flex; align-items: baseline; gap: .5rem; min-width: 0; }
 .monthly-category-dot { flex: 0 0 .5rem; height: .5rem; border-radius: 50%; }
 .monthly-category-name { overflow-wrap: anywhere; }
-.monthly-view-category-list li:has(> .monthly-category-filter-row) { padding: 0; }
+.monthly-view-category-list li:has(> .monthly-category-filter-row) { display: block; padding: 0; }
 .monthly-category-filter-row {
-  display: flex; align-items: baseline; justify-content: space-between; gap: .75rem;
-  width: 100%; min-height: 44px; padding: .55rem .25rem; text-align: left;
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: .5rem;
+  width: 100%; padding: .4rem 0; text-align: left;
   border-radius: var(--radius-sm);
 }
-.monthly-category-filter-row > .tabular-nums { text-align: right; flex-shrink: 0; max-width: 48%; }
+.monthly-category-filter-row > .tabular-nums { text-align: right; }
+.monthly-filter-chips { display: flex; flex-wrap: wrap; gap: .5rem; }
 .monthly-category-filter-row:hover .monthly-category-name,
 .monthly-category-filter-row[aria-pressed="true"] .monthly-category-name { text-decoration: underline; text-underline-offset: .18em; }
 .monthly-category-filter-row[aria-pressed="true"], .monthly-category-filter-chip {
