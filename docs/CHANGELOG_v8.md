@@ -2,6 +2,10 @@
 
 Versioned features, bug fixes, and maintenance updates for Kaasi Beta, listed newest first. V8 development builds use `v7.<internal number>m` until the public V8 release. Earlier maintenance builds are in the [V7 changelog](v7%20Changelog/CHANGELOG_v7.md).
 
+## v7.568m
+
+- Consolidate shared theme colors and remove duplicate CSS for the current appearance modes.
+
 ## v7.567m
 
 - Use slimmer keyboard focus outlines and remove stacked focus glows across the app.

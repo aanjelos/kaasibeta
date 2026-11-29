@@ -129,7 +129,7 @@
 .settings-theme-thumb::after { content: ''; margin: 16px 12px; border-radius: 3px; background: linear-gradient(#3a3a3a 0 13px, transparent 13px 22px, #2c2c2c 22px 42px, transparent 42px); }
 .settings-theme-light { background: #f3ecdf; border-color: #cbbda8; }
 .settings-theme-light::before { background: #fffdf8; border-color: #d9cebd; }
-.settings-theme-light::after { background: linear-gradient(#e67e26 0 13px, transparent 13px 22px, #fffdf8 22px 42px, transparent 42px); }
+.settings-theme-light::after { background: linear-gradient(var(--accent-brand) 0 13px, transparent 13px 22px, #fffdf8 22px 42px, transparent 42px); }
 .settings-theme-label { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 10px; }
 .settings-theme-label i { color: var(--accent-primary); }
 [aria-pressed="false"] .settings-theme-label i { visibility: hidden; }

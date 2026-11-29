@@ -16,7 +16,7 @@ module.exports = {
           200: '#fed7aa',
           300: '#fdba74',
           400: '#fb923c',
-          500: '#e67e26', // Kaasi Primary Orange
+          500: 'rgba(var(--accent-brand-rgb), <alpha-value>)',
           600: '#d16a1b',
           700: '#bd5812',
           800: '#9a3412',

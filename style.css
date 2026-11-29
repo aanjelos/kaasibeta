@@ -1,9 +1,8 @@
 /* Kaasi - Expense Tracker - style.css */
 
-.modal.history-page { background: var(--bg-secondary); backdrop-filter: none; }
-:root:not([data-theme="light"]) .modal.history-page { background: var(--bg-primary); }
-:root:not([data-theme="light"]) .history-page :is(.monthly-view-summary-card, .monthly-view-day-header, .monthly-category-distribution, #ccBulkPaymentBar) {
-  background-color: var(--bg-secondary);
+.modal.history-page { background: var(--history-page-bg); backdrop-filter: none; }
+.history-page :is(.monthly-view-summary-card, .monthly-view-day-header, .monthly-category-distribution, #ccBulkPaymentBar) {
+  background-color: var(--history-card-bg);
 }
 .history-page > .modal-content.max-w-4xl {
   width: 100%; max-width: 80rem; min-height: 100%; margin: 0 auto;
@@ -109,23 +108,26 @@
   --radius-md: 0.5rem;   /* 8px - For standard buttons, tabs, inner cards */
   --radius-lg: 0.75rem;  /* 12px - For main dashboard containers, cards, and modal contents */
 
-  /* Base Dark Theme Palette - Black/Grey Focus (Default) */
+  /* Surface palette: canvas, card, control, and raised control. */
   --bg-primary: #181818;
   --bg-secondary: #222222;
   --bg-tertiary: #2c2c2c;
   --bg-quaternary: #3a3a3a;
+  --history-page-bg: var(--bg-primary);
+  --history-card-bg: var(--bg-secondary);
 
   --text-primary: #e0e0e0;
   --text-secondary: #a0a0a0;
   --text-placeholder: #757575;
   --text-on-accent: #ffffff; /* White labels on brand-orange controls, per product preference. */
 
-  /* Accent Colors (Remains consistent across themes) */
-  --accent-primary: #e67e26;
-  --accent-primary-rgb: 230, 126, 38;
+  /* Brand accent drives fills and effects. Text accent can vary by theme. */
+  --accent-brand-rgb: 230, 126, 38;
+  --accent-brand: rgb(var(--accent-brand-rgb));
+  --accent-primary-rgb: var(--accent-brand-rgb);
+  --accent-primary: rgb(var(--accent-primary-rgb));
   --accent-hover: #d35400;
-  --accent-glow: rgba(230, 126, 38, 0.25);
-  --accent-glow-strong: rgba(230, 126, 38, 0.45);
+  --accent-selection-outline: #e67e22;
 
   /* Semantic Colors (Dark Theme) */
   --income-color: #27ae60;
@@ -145,7 +147,7 @@
   --warning-color-rgb: 243, 156, 18;
 
   /* Button Specifics (Dark Theme) */
-  --button-primary-bg: var(--accent-primary);
+  --button-primary-bg: var(--accent-brand);
   --button-primary-hover-bg: var(--accent-hover);
   --button-secondary-bg: var(--bg-quaternary);
   --button-secondary-hover-bg: #4a4a4a;
@@ -156,11 +158,16 @@
   --button-success-bg: var(--income-color);
   --button-danger-bg: var(--expense-color);
   --danger-hover: #a93226;
+  --danger-zone-bg: rgba(127, 29, 29, 0.3);
+  --danger-zone-border: #b91c1c;
+  --danger-zone-text: #f87171;
+  --danger-zone-subtext: #fca5a5;
 
   /* Borders & Shadows (Dark Theme) */
   --border-color: #3a3a3a;
   --border-light: #4e4e4e;
   --border-focus: var(--accent-primary);
+  --footer-border-color: rgba(31, 41, 55, 0.5);
   --shadow-color: rgba(0, 0, 0, 0.3);
   --shadow-color-light: rgba(0, 0, 0, 0.15);
 
@@ -190,10 +197,8 @@
 /* Light Theme Variables */
 [data-theme="light"] {
   color-scheme: light;
-  --accent-primary: #a8470b;
   --accent-primary-rgb: 168, 71, 11;
   --accent-hover: #873706;
-  --button-primary-bg: #e67e26;
   --button-primary-hover-bg: #ee903f;
   --income-color: #24683e;
   --income-color-rgb: 36, 104, 62;
@@ -205,6 +210,12 @@
   --bg-secondary: #fffdf8;
   --bg-tertiary: #f5efe3;
   --bg-quaternary: #e8dfce;
+  --history-page-bg: var(--bg-secondary);
+  --history-card-bg: var(--bg-tertiary);
+  --danger-zone-bg: #fee2e2;
+  --danger-zone-border: #fca5a5;
+  --danger-zone-text: #dc2626;
+  --danger-zone-subtext: #ef4444;
 
   --text-primary: #30291f;
   --text-secondary: #615548;
@@ -219,6 +230,7 @@
 
   --border-color: #d9cebd;
   --border-light: #ccbfae;
+  --footer-border-color: var(--border-color);
   
   --shadow-color: rgba(68, 46, 19, 0.08);
   --shadow-color-light: rgba(68, 46, 19, 0.04);
@@ -345,7 +357,7 @@ body {
 #preloader-logo-icon {
   width: 72px;
   height: 72px;
-  filter: drop-shadow(0 0 10px rgba(230, 126, 38, 0.4));
+  filter: drop-shadow(0 0 10px rgba(var(--accent-brand-rgb), 0.4));
   animation: pulse 2s infinite ease-in-out;
 }
 
@@ -353,12 +365,12 @@ body {
   0%,
   100% {
     transform: scale(1);
-    filter: drop-shadow(0 0 8px rgba(230, 126, 38, 0.35));
+    filter: drop-shadow(0 0 8px rgba(var(--accent-brand-rgb), 0.35));
   }
   50% {
     transform: scale(1.1);
-    filter: drop-shadow(0 0 18px rgba(230, 126, 38, 0.55))
-      drop-shadow(0 0 5px rgba(230, 126, 38, 0.3));
+    filter: drop-shadow(0 0 18px rgba(var(--accent-brand-rgb), 0.55))
+      drop-shadow(0 0 5px rgba(var(--accent-brand-rgb), 0.3));
   }
 }
 
@@ -576,7 +588,7 @@ select:focus {
 .btn-primary:hover {
   background-color: var(--button-primary-hover-bg);
   border-color: var(--button-primary-hover-bg);
-  box-shadow: 0 4px 18px rgba(230, 126, 38, 0.45), 0 1px 4px rgba(230, 126, 38, 0.2);
+  box-shadow: 0 4px 18px rgba(var(--accent-brand-rgb), 0.45), 0 1px 4px rgba(var(--accent-brand-rgb), 0.2);
   transform: translateY(-1px);
 }
 }
@@ -899,7 +911,7 @@ select:focus {
 /* ------------------------- */
 * {
   scrollbar-width: thin;
-  scrollbar-color: rgba(230, 126, 38, 0.4) var(--bg-tertiary);
+  scrollbar-color: rgba(var(--accent-brand-rgb), 0.4) var(--bg-tertiary);
 }
 ::-webkit-scrollbar {
   width: 8px;
@@ -910,22 +922,22 @@ select:focus {
   border-radius: var(--radius-md);
 }
 ::-webkit-scrollbar-thumb {
-  background: rgba(230, 126, 38, 0.35);
+  background: rgba(var(--accent-brand-rgb), 0.35);
   border-radius: var(--radius-md);
   border: 2px solid var(--bg-tertiary);
   transition: background 0.2s;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(230, 126, 38, 0.7);
+  background: rgba(var(--accent-brand-rgb), 0.7);
 }
 
 /* --- BRANDED TEXT SELECTION --- */
 ::selection {
-  background-color: rgba(230, 126, 38, 0.3);
+  background-color: rgba(var(--accent-brand-rgb), 0.3);
   color: var(--text-primary);
 }
 ::-moz-selection {
-  background-color: rgba(230, 126, 38, 0.3);
+  background-color: rgba(var(--accent-brand-rgb), 0.3);
   color: var(--text-primary);
 }
 
@@ -1078,7 +1090,7 @@ button.link-style {
 }
 .monthly-view-transaction-item:hover {
   background-color: rgba(var(--accent-primary-rgb), 0.06);
-  box-shadow: inset 4px 0 0 0 var(--accent-primary), inset 0 0 12px rgba(230, 126, 38, 0.04);
+  box-shadow: inset 4px 0 0 0 var(--accent-primary), inset 0 0 12px rgba(var(--accent-brand-rgb), 0.04);
 }
 
 .monthly-view-category-list li {
@@ -1378,7 +1390,7 @@ input[type="checkbox"]:not(.sr-only):not(.peer):disabled { opacity: .5; cursor: 
 .cc-history-transaction-item:hover {
   background-color: rgba(var(--accent-primary-rgb), 0.06);
   transform: translateX(3px);
-  box-shadow: -3px 0 0 0 var(--accent-primary), inset 0 0 12px rgba(230, 126, 38, 0.04);
+  box-shadow: -3px 0 0 0 var(--accent-primary), inset 0 0 12px rgba(var(--accent-brand-rgb), 0.04);
 }
 }
 
@@ -1443,7 +1455,7 @@ input[type="checkbox"].peer + div {
   transition-duration: 200ms;
 }
 input[type="checkbox"].peer:checked + div {
-  box-shadow: 0 0 0 2px rgba(230, 126, 38, 0.2), 0 0 8px rgba(230, 126, 38, 0.3);
+  box-shadow: 0 0 0 2px rgba(var(--accent-brand-rgb), 0.2), 0 0 8px rgba(var(--accent-brand-rgb), 0.3);
 }
 input[type="checkbox"].peer:focus-visible + div {
   outline: var(--focus-outline-width) solid var(--accent-primary);
@@ -2010,60 +2022,21 @@ footer a[href^="https://kaasi.com.lk"]:hover
 
 /* Custom Utilities for Danger Zone */
 .danger-zone-card {
-  background-color: rgba(127, 29, 29, 0.3) !important;
-  border-color: #b91c1c !important;
+  background-color: var(--danger-zone-bg) !important;
+  border-color: var(--danger-zone-border) !important;
 }
 .danger-zone-text {
-  color: #f87171 !important;
+  color: var(--danger-zone-text) !important;
 }
 .danger-zone-subtext {
-  color: #fca5a5 !important;
-}
-
-[data-theme="light"] .danger-zone-card {
-  background-color: #fee2e2 !important;
-  border-color: #fca5a5 !important;
-}
-[data-theme="light"] .danger-zone-text {
-  color: #dc2626 !important;
-}
-[data-theme="light"] .danger-zone-subtext {
-  color: #ef4444 !important;
-}
-
-/* Custom Utilities for Advanced Rules */
-.advanced-rules-btn {
-  background-color: rgba(55, 65, 81, 0.5);
-}
-.advanced-rules-btn:hover {
-  background-color: rgba(75, 85, 99, 0.5);
-}
-.advanced-rules-content {
-  background-color: rgba(31, 41, 55, 0.3);
-}
-
-[data-theme="light"] .advanced-rules-btn {
-  background-color: var(--bg-quaternary);
-}
-[data-theme="light"] .advanced-rules-btn:hover {
-  background-color: var(--button-secondary-hover-bg);
-}
-[data-theme="light"] .advanced-rules-content {
-  background-color: var(--bg-tertiary);
+  color: var(--danger-zone-subtext) !important;
 }
 
 /* Custom Utilities for Footer */
 .footer-border {
-  border-color: rgba(31, 41, 55, 0.5);
+  border-color: var(--footer-border-color);
 }
 .footer-bg {
-  background-color: var(--bg-primary);
-}
-
-[data-theme="light"] .footer-border {
-  border-color: var(--border-color);
-}
-[data-theme="light"] .footer-bg {
   background-color: var(--bg-primary);
 }
 
@@ -2304,201 +2277,6 @@ footer a[href^="https://kaasi.com.lk"]:hover
     transform: translateY(8px);
   }
 }
-  color: #f87171 !important;
-}
-.danger-zone-subtext {
-  color: #fca5a5 !important;
-}
-
-[data-theme="light"] .danger-zone-card {
-  background-color: #fee2e2 !important;
-  border-color: #fca5a5 !important;
-}
-[data-theme="light"] .danger-zone-text {
-  color: #dc2626 !important;
-}
-[data-theme="light"] .danger-zone-subtext {
-  color: #ef4444 !important;
-}
-
-/* Custom Utilities for Advanced Rules */
-.advanced-rules-btn {
-  background-color: rgba(55, 65, 81, 0.5);
-}
-.advanced-rules-btn:hover {
-  background-color: rgba(75, 85, 99, 0.5);
-}
-.advanced-rules-content {
-  background-color: rgba(31, 41, 55, 0.3);
-}
-
-[data-theme="light"] .advanced-rules-btn {
-  background-color: var(--bg-quaternary);
-}
-[data-theme="light"] .advanced-rules-btn:hover {
-  background-color: var(--button-secondary-hover-bg);
-}
-[data-theme="light"] .advanced-rules-content {
-  background-color: var(--bg-tertiary);
-}
-
-/* Custom Utilities for Footer */
-.footer-border {
-  border-color: rgba(31, 41, 55, 0.5);
-}
-.footer-bg {
-  background-color: var(--bg-primary);
-}
-
-[data-theme="light"] .footer-border {
-  border-color: var(--border-color);
-}
-[data-theme="light"] .footer-bg {
-  background-color: var(--bg-primary);
-}
-
-/* Settings Modal Logo */
-[data-theme="light"] .theme-logo-type {
-  filter: brightness(0) invert(17%);
-}
-
-/* ------------------------- */
-/* --- PIN LOCK SCREEN --- */
-/* ------------------------- */
-
-.pin-btn {
-  background: var(--bg-tertiary);
-  color: var(--text-primary);
-  border: 1px solid var(--border-color);
-  border-radius: 50%;
-  width: 4rem;
-  height: 4rem;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 1.5rem;
-  font-weight: 600;
-  cursor: pointer;
-  user-select: none;
-  transition: background-color 0.15s ease;
-  margin: 0 auto;
-}
-
-.pin-btn:active {
-  background: var(--border-color);
-}
-
-.pin-dot-filled {
-  background-color: var(--accent-primary) !important;
-  border-color: var(--accent-primary) !important;
-}
-
-.pin-error {
-  animation: shake 0.4s ease-in-out;
-}
-
-@keyframes shake {
-  0%, 100% { transform: translateX(0); }
-  25% { transform: translateX(-8px); }
-  75% { transform: translateX(8px); }
-}
-
-/* ------------------------- */
-/* --- UTILITIES --- */
-/* ------------------------- */
-.edge-fade {
-  -webkit-mask-image: linear-gradient(to right, transparent, black 16px, black calc(100% - 16px), transparent);
-  mask-image: linear-gradient(to right, transparent, black 16px, black calc(100% - 16px), transparent);
-}
-
-.hide-scrollbar {
-  -ms-overflow-style: none; /* IE and Edge */
-  scrollbar-width: none; /* Firefox */
-}
-.hide-scrollbar::-webkit-scrollbar {
-  display: none; /* Chrome, Safari and Opera */
-}
-
-
-
-/* Mobile Dropdown Enhancements */
-#mobileDropdown {
-  transform: translateY(-1rem);
-}
-#mobileDropdown.dropdown-open {
-  transform: translateY(0);
-}
-
-#mobileMenuOverlay {
-  background-color: rgba(0, 0, 0, 0.75) !important;
-}
-
-/* Chrome-safe Mobile Area Padding */
-@media (max-width: 767px) {
-  #app-content {
-    /* calc() forces unit evaluation, bypassing Chrome's max() parsing bug with env() */
-    padding-top: max(1.5rem, calc(env(safe-area-inset-top, 0px) + 0px)) !important;
-  }
-}
-
-@keyframes pulseGreenText {
-  0%, 100% {
-    color: var(--success-indicator-color);
-  }
-  50% {
-    color: var(--text-secondary);
-  }
-}
-
-@keyframes pulseOrangeText {
-  0%, 100% {
-    color: var(--accent-primary);
-  }
-  50% {
-    color: var(--text-secondary);
-  }
-}
-
-.pulse-green {
-  animation: pulseGreenText 2s infinite ease-in-out !important;
-}
-
-.pulse-orange {
-  animation: pulseOrangeText 2s infinite ease-in-out !important;
-}
-
-/* --- MATH TOOLBAR HIDE OVERRIDE --- */
-.hide-calc-buttons .calc-toggle-btn {
-  display: none !important;
-}
-.hide-calc-buttons .calc-amount {
-  padding-right: 1rem !important; /* Revert extra padding */
-}
-
-/* --- MASKED PIN --- */
-.masked-pin {
-  -webkit-text-security: disc !important;
-  text-security: disc !important;
-}
-
-/* --- ANIMATIONS --- */
-.tab-indicator {
-  position: absolute;
-  bottom: 0;
-  height: 3px;
-  background: var(--accent-primary);
-  border-radius: var(--radius-sm) var(--radius-sm) 0 0;
-  transition: left 0.28s cubic-bezier(0.4, 0, 0.2, 1),
-              width 0.28s cubic-bezier(0.4, 0, 0.2, 1);
-  z-index: 10;
-}
-
-@keyframes staggerIn {
-  from {
-    opacity: 0;
-    transform: translateY(8px);
-  }
-}
 
 .stagger-item {
   animation: staggerIn 0.28s ease both;
@@ -2576,12 +2354,12 @@ footer a[href^="https://kaasi.com.lk"]:hover
 #ccHistoryToolbar input { min-width: 0; width: 100%; }
 #ccSelectMultipleBtn { position: relative; min-height: 44px; padding: 0 12px; margin-left: 16px; gap: 7px; white-space: nowrap; }
 #ccSelectMultipleBtn::before { content: ""; position: absolute; left: -13px; top: 9px; bottom: 9px; width: 1px; background: var(--border-color, #555); pointer-events: none; }
-#ccSelectMultipleBtn[aria-pressed="true"] { color: var(--accent-color, #e67e22); border-color: currentColor; }
+#ccSelectMultipleBtn[aria-pressed="true"] { color: var(--accent-selection-outline); border-color: currentColor; }
 #ccSelectMultipleBtn[hidden], .cc-payment-summary[hidden], .cc-payment-summary > span[hidden] { display: none; }
 .dashboard-view-action { min-height: 44px; font-size: .85rem; white-space: nowrap; }
 .cc-direct-pay { min-height: 44px; margin-left: 10px; padding: 8px 16px; white-space: nowrap; }
 .cc-select-control { flex-shrink: 0; display: flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; background: transparent; border: 0; }
-.cc-select-control:focus-visible { outline: var(--focus-outline-width) solid var(--accent-color, #e67e22); outline-offset: var(--focus-outline-offset); border-radius: 6px; }
+.cc-select-control:focus-visible { outline: var(--focus-outline-width) solid var(--accent-selection-outline); outline-offset: var(--focus-outline-offset); border-radius: 6px; }
 .cc-payment-description { min-width: 0; overflow-wrap: anywhere; font-weight: 600; line-height: 1.5; }
 .cc-detail-category { text-align: right; min-width: 0; max-width: 65%; overflow-wrap: anywhere; }
 .cc-list-category { display: none; }
