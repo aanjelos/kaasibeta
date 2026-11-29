@@ -717,7 +717,15 @@ function renderMonthlyOverviewChart() {
         plugins: {
           legend: {
             position: "top",
-            labels: { color: chartLegendColor, usePointStyle: true, boxWidth: 12, boxHeight: 5, padding: 16 },
+            labels: {
+              color: chartLegendColor,
+              usePointStyle: true,
+              // Chart.js scales point-style diameters by sqrt(2). Grow the slot
+              // by the same amount as the dot to preserve the label gap.
+              boxHeight: 8 / Math.SQRT2,
+              boxWidth: 12 + (8 - 5 * Math.SQRT2),
+              padding: 16,
+            },
           },
           tooltip: {
             backgroundColor: chartTooltipBg,
