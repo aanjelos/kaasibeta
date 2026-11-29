@@ -743,6 +743,9 @@ function renderMonthlyOverviewChart() {
             padding: 10,
             cornerRadius: 4,
             usePointStyle: true,
+            boxWidth: 8,
+            boxHeight: 8,
+            boxPadding: 4,
             callbacks: {
               title(items) {
                 if (dashboardChartState !== "monthly" || !items.length) return items[0]?.label;

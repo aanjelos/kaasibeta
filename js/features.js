@@ -2324,6 +2324,9 @@ function openCcHistoryModal() {
 
   // --- Main Rendering Function ---
   const renderFilteredCcList = () => {
+    $$("#ccHistoryFilterControls button").forEach((btn) => {
+      btn.setAttribute("aria-pressed", String(btn.dataset.filter === ccHistoryFilter));
+    });
     ccSelectedYear = parseInt(yearSelector.value);
     const navRow = $("#ccHistoryNavigationRow");
     if (ccHistoryFilter === "paid") selectionMode = false;
@@ -2398,10 +2401,6 @@ function openCcHistoryModal() {
     
     if (filteredTransactions.length === 0) {
       listContainer.innerHTML = `<div class="flex flex-col items-center justify-center py-12 text-gray-500"><i class="fas fa-search text-4xl mb-3 opacity-40"></i><p class="text-sm font-medium">No transactions found for this period</p></div>`;
-      // Also update filter buttons
-      $$("#ccHistoryFilterControls button").forEach((btn) => {
-        btn.classList.toggle("active", btn.dataset.filter === ccHistoryFilter);
-      });
       return;
     }
 
@@ -2562,10 +2561,6 @@ function openCcHistoryModal() {
         listContainer.appendChild(footerDiv);
       }
 
-    // 4. Update active filter button
-    $$("#ccHistoryFilterControls button").forEach((btn) => {
-      btn.classList.toggle("active", btn.dataset.filter === ccHistoryFilter);
-    });
   };
 
   // --- Setup Event Listeners ---

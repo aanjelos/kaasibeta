@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="robots" content="noindex, nofollow" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="application-version" content="v7.573m" />
+    <meta name="application-version" content="v7.574m" />
     <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet" />
     <link rel="manifest" href="manifest.json">
     <link rel="apple-touch-icon" href="img/LogoIcon.svg">
@@ -52,11 +52,11 @@
     />
     <!-- SUPABASE JAVASCRIPT CLIENT -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0" integrity="sha384-UagCvVPT5XXA0Hx+nJYUAGBFseHT9zBgpJMSebsAxl9lciTwbT+39j5VfRjdP5Tp" crossorigin="anonymous"></script>
-    <link rel="stylesheet" href="style.css?v=v7.573m" />
-    <link rel="stylesheet" href="settings-workspace.css?v=v7.573m" />
-    <link rel="stylesheet" href="onboarding.css?v=v7.573m" />
-    <link rel="stylesheet" href="tailwind.css?v=v7.573m" />
-    <link rel="stylesheet" href="batch-entry.css?v=v7.573m" />
+    <link rel="stylesheet" href="style.css?v=v7.574m" />
+    <link rel="stylesheet" href="settings-workspace.css?v=v7.574m" />
+    <link rel="stylesheet" href="onboarding.css?v=v7.574m" />
+    <link rel="stylesheet" href="tailwind.css?v=v7.574m" />
+    <link rel="stylesheet" href="batch-entry.css?v=v7.574m" />
 
     <script
       async
@@ -1747,10 +1747,10 @@
                 </button>
               </div>
             </div>
-            <div id="ccHistoryFilterControls" class="flex w-full sm:w-auto gap-2 flex-shrink-0">
-              <button data-filter="all" class="btn btn-secondary flex-1 sm:flex-none">All</button>
-              <button data-filter="unpaid" class="btn btn-secondary active flex-1 sm:flex-none">Unpaid</button>
-              <button data-filter="paid" class="btn btn-secondary flex-1 sm:flex-none">Settled</button>
+            <div id="ccHistoryFilterControls" class="cc-history-filters" role="group" aria-label="Credit card transaction status">
+              <button type="button" data-filter="all" aria-pressed="false">All</button>
+              <button type="button" data-filter="unpaid" aria-pressed="true">Unpaid</button>
+              <button type="button" data-filter="paid" aria-pressed="false">Settled</button>
             </div>
             <button type="button" id="ccSelectMultipleBtn" class="btn btn-secondary" aria-label="Select Multiple" title="Select Multiple" aria-pressed="false"><i class="fas fa-tasks" aria-hidden="true"></i><span>Select</span></button>
           </div>
@@ -2057,29 +2057,29 @@
       class="fixed bottom-5 right-5 z-[999999] space-y-2 max-w-xs"
     ></div>
 
-    <script src="js/globals.js?v=v7.573m" defer></script>
-    <script src="js/import-validation.js?v=v7.573m" defer></script>
-    <script src="js/storage.js?v=v7.573m" defer></script>
-    <script src="js/storage-ui.js?v=v7.573m" defer></script>
-    <script src="js/animations.js?v=v7.573m" defer></script>
-    <script src="js/data-sync.js?v=v7.573m" defer></script>
-    <script src="js/cloud-sync.js?v=v7.573m" defer></script>
-    <script src="js/math-tool.js?v=v7.573m" defer></script>
-    <script src="js/settings.js?v=v7.573m" defer></script>
-    <script src="js/charts.js?v=v7.573m" defer></script>
-    <script src="js/ui.js?v=v7.573m" defer></script>
-    <script src="js/settings-workspace.js?v=v7.573m" defer></script>
-    <script src="js/features.js?v=v7.573m" defer></script>
-    <script src="js/subscription-assets.js?v=v7.573m" defer></script>
-    <script src="js/subscription-services.js?v=v7.573m" defer></script>
-    <script src="js/subscriptions.js?v=v7.573m" defer></script>
-    <script src="js/security.js?v=v7.573m" defer></script>
-    <script src="js/milestones.js?v=v7.573m" defer></script>
-    <script src="js/stats.js?v=v7.573m" defer></script>
-    <script src="js/onboarding.js?v=v7.573m" defer></script>
-    <script src="js/app.js?v=v7.573m" defer></script>
-    <script src="js/history-suggestions.js?v=v7.573m" defer></script>
-    <script src="js/batch-entry.js?v=v7.573m" defer></script>
+    <script src="js/globals.js?v=v7.574m" defer></script>
+    <script src="js/import-validation.js?v=v7.574m" defer></script>
+    <script src="js/storage.js?v=v7.574m" defer></script>
+    <script src="js/storage-ui.js?v=v7.574m" defer></script>
+    <script src="js/animations.js?v=v7.574m" defer></script>
+    <script src="js/data-sync.js?v=v7.574m" defer></script>
+    <script src="js/cloud-sync.js?v=v7.574m" defer></script>
+    <script src="js/math-tool.js?v=v7.574m" defer></script>
+    <script src="js/settings.js?v=v7.574m" defer></script>
+    <script src="js/charts.js?v=v7.574m" defer></script>
+    <script src="js/ui.js?v=v7.574m" defer></script>
+    <script src="js/settings-workspace.js?v=v7.574m" defer></script>
+    <script src="js/features.js?v=v7.574m" defer></script>
+    <script src="js/subscription-assets.js?v=v7.574m" defer></script>
+    <script src="js/subscription-services.js?v=v7.574m" defer></script>
+    <script src="js/subscriptions.js?v=v7.574m" defer></script>
+    <script src="js/security.js?v=v7.574m" defer></script>
+    <script src="js/milestones.js?v=v7.574m" defer></script>
+    <script src="js/stats.js?v=v7.574m" defer></script>
+    <script src="js/onboarding.js?v=v7.574m" defer></script>
+    <script src="js/app.js?v=v7.574m" defer></script>
+    <script src="js/history-suggestions.js?v=v7.574m" defer></script>
+    <script src="js/batch-entry.js?v=v7.574m" defer></script>
   </body>
 </html>
 
