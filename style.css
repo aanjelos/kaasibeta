@@ -11,12 +11,25 @@
   .history-page > .modal-content::before {
     content: "";
     position: absolute;
-    inset: 0 -24px;
+    inset: 0 calc(-1 * clamp(24px, (100vw - 1280px) / 2 - 16px, 100px));
     z-index: -1;
   }
 }
 .history-page > .modal-content { isolation: isolate; }
 .history-page .monthly-view-category-list { max-height: 17rem; }
+.monthly-category-distribution {
+  align-self: start;
+  border-radius: var(--radius-lg);
+  background: var(--bg-tertiary);
+}
+@media (min-width: 1024px) {
+  .monthly-category-distribution {
+    position: sticky;
+    top: 1rem;
+    max-height: calc(100dvh - 2rem);
+    overflow-y: auto;
+  }
+}
 .history-page .modal-content .list-view-heading {
   position: static; display: grid; justify-content: start; gap: .6rem; margin: 0 0 1.4rem;
   padding: 0 0 1.1rem; border-bottom: 1px solid var(--border-color); background: transparent;

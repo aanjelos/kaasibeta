@@ -1973,15 +1973,13 @@ function renderMonthlyDetails(
   contentGrid.appendChild(transactionListSection);
 
   const categorySection = document.createElement("div");
-  categorySection.className = "md:col-span-2 space-y-4";
+  categorySection.className = "md:col-span-2 monthly-category-distribution";
   if (transactionsToDisplay.length === 0 && !Object.values(categoryTotals).some(amount => amount > 0)) {
     categorySection.hidden = true;
     contentGrid.classList.add('monthly-empty-grid');
   }
   const summaryCard = document.createElement("div");
-  summaryCard.className = "p-4 rounded-lg";
-  summaryCard.style.backgroundColor = "var(--bg-tertiary)";
-  summaryCard.innerHTML = `<h3 class="text-lg font-semibold mb-3 text-center">Category Summary</h3>`;
+  summaryCard.className = "px-4 pb-4";
   const categoryList = document.createElement("ul");
   categoryList.className =
     "monthly-view-category-list space-y-1 text-sm max-h-48 overflow-y-auto pr-2";
@@ -2004,7 +2002,6 @@ function renderMonthlyDetails(
       categoryList.innerHTML = '<li class="flex flex-col items-center justify-center py-8 text-gray-500"><i class="fas fa-folder-open text-3xl mb-3 opacity-40"></i><p class="text-sm font-medium">No expenses this month</p></li>';
   }
   summaryCard.appendChild(categoryList);
-  categorySection.appendChild(summaryCard);
 
   if (sortedCategories.length > 0) {
     if (existingChartCard) {
@@ -2015,7 +2012,7 @@ function renderMonthlyDetails(
         monthlyPieChartInstance = null;
       }
       const chartCard = document.createElement("div");
-      chartCard.className = "p-4 rounded-lg h-96 md:h-[450px] flex flex-col";
+      chartCard.className = "p-4 rounded-lg h-96 flex flex-col";
       chartCard.style.backgroundColor = "var(--bg-tertiary)";
       const titleEl = document.createElement("h3");
       titleEl.className = "text-lg font-semibold mb-3 text-center";
@@ -2029,7 +2026,7 @@ function renderMonthlyDetails(
       const canvas = document.createElement("canvas");
       canvas.id = "monthlyDetailPieChartCanvas";
       canvas.setAttribute('role', 'img');
-      canvas.setAttribute('aria-label', 'Category distribution. Exact amounts are listed in Category Summary.');
+      canvas.setAttribute('aria-label', 'Category distribution. Exact category amounts are listed below the chart.');
       canvasContainer.appendChild(canvas);
       
       // Center Info Overlay
@@ -2099,8 +2096,9 @@ function renderMonthlyDetails(
     noChartCard.innerHTML =
       '<h3 class="text-lg font-semibold mb-3 text-center">Category Distribution</h3>' +
       '<div class="flex flex-col items-center justify-center flex-grow text-gray-500"><i class="fas fa-chart-pie text-5xl mb-4 opacity-30"></i><p class="text-sm font-medium">No expense data for chart</p></div>';
-    if (!summaryCard.hidden) categorySection.appendChild(noChartCard);
+    categorySection.appendChild(noChartCard);
   }
+  categorySection.appendChild(summaryCard);
 
   contentGrid.appendChild(categorySection);
   container.appendChild(contentGrid);
