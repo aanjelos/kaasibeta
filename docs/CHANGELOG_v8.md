@@ -2,6 +2,11 @@
 
 Versioned features, bug fixes, and maintenance updates for Kaasi Beta, listed newest first. V8 development builds use `v7.<internal number>m` until the public V8 release. Earlier maintenance builds are in the [V7 changelog](v7%20Changelog/CHANGELOG_v7.md).
 
+## v7.557m
+
+- Match the Settings background to the dashboard and soften the contrast between its cards, fields, and secondary controls using the existing theme colors.
+- Restore the visible unfilled portion of budget progress bars in Settings.
+
 ## v7.556m
 
 - Match Settings backgrounds, cards, and fields to the history views in both themes.
