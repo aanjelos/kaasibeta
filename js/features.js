@@ -1459,6 +1459,24 @@ function setupMonthlyView() {
   renderMonthTabs(initialYear);
 }
 
+function updateHistoryMonthAvailability() {
+  const tabs = $$("#monthTabs .tab-button");
+  if (!tabs.length) return;
+
+  const monthsWithEntries = new Set();
+  for (const transaction of state.transactions) {
+    const date = new Date(transaction.date);
+    monthsWithEntries.add(`${date.getFullYear()}-${date.getMonth()}`);
+  }
+  for (const note of state.dailyNotes || []) {
+    const [year, month] = note.id.split("-").map(Number);
+    monthsWithEntries.add(`${year}-${month - 1}`);
+  }
+  tabs.forEach(tab => {
+    tab.classList.toggle("opacity-40", !monthsWithEntries.has(`${tab.dataset.year}-${tab.dataset.month}`));
+  });
+}
+
 function renderMonthTabs(year) {
   const monthTabsContainer = $("#monthTabs");
   if (!monthTabsContainer) {
@@ -1516,6 +1534,7 @@ function renderMonthTabs(year) {
     };
     monthTabsContainer.appendChild(button);
   });
+  updateHistoryMonthAvailability();
   
   setTimeout(() => {
     if (typeof updateTabIndicator === 'function') updateTabIndicator();
@@ -1532,6 +1551,7 @@ function renderMonthlyDetails(
   expandCategoryMatches = false
 ) {
   const container = $("#monthlyDetailsContainer");
+  updateHistoryMonthAvailability();
 
   if (
     (isSearchingOrJustCleared && !searchTerm) ||
