@@ -4,7 +4,7 @@ const KaasiStats = (() => {
   const monthFormat = new Intl.DateTimeFormat('en-GB',{month:'long',year:'numeric'});
   const monthName = new Intl.DateTimeFormat('en-GB',{month:'long'});
   const displayDate = date => dateFormat.format(new Date(date+'T12:00:00'));
-  let grain, logo, assets, revision = 0, file;
+  let grain, receiptPaper, logo, assets, revision = 0, file;
   function summarize(data, period, today) {
     const counts = [0,0,0], totals = [0,0], top = [[],[]];
     const days = new Set(), months = new Set(), years = new Set();
@@ -149,100 +149,110 @@ const KaasiStats = (() => {
     }
   }
 
+  function createReceiptPaper() {
+    const paper = document.createElement('canvas');
+    paper.width = 360;
+    paper.height = 640;
+    const { width, height } = paper;
+    const c = paper.getContext('2d');
+    const heightMap = new Float32Array(width * height);
+    const folds = [
+      [68,68,-.66,95,4,14], [91,109,.52,111,13,-21], [290,138,-.86,87,8,13],
+      [32,290,-.98,115,12,-21], [338,332,.52,136,9,18], [222,207,.72,118,15,14],
+      [66,515,-.58,143,10,25], [128,557,.82,118,13,-28], [290,574,-.62,112,12,20],
+      [330,460,1.01,107,6,-16], [142,631,.38,109,9,18],
+      [27,124,1.12,51,4,-9], [103,42,.29,60,6,10], [281,68,.54,60,7,-11],
+      [32,283,.25,71,7,10], [339,409,-.75,58,9,-11], [68,516,.71,68,5,-12],
+      [259,511,.34,108,14,-16], [223,608,-.22,74,6,10],
+    ].map(([x,y,angle,length,spread,depth]) => ({
+      x,y,length,spread,depth,cos:Math.cos(angle),sin:Math.sin(angle)
+    }));
+    for (let y = 0; y < height; y++) {
+      for (let x = 0; x < width; x++) {
+        let surface = 4*Math.sin(x/28+y/50) + 5*Math.cos(x/44-y/39) + 2*Math.sin(x/20-y/27);
+        for (const fold of folds) {
+          const dx = x-fold.x, dy = y-fold.y;
+          const along = dx*fold.cos + dy*fold.sin;
+          if (Math.abs(along) >= fold.length) continue;
+          const bend = 0.14*Math.abs(along+9) - 1.3*Math.sin(along/10);
+          const across = dy*fold.cos - dx*fold.sin - bend;
+          const taper = 1-(along/fold.length)**2;
+          const spread = fold.spread*(.72+.28*taper)*(1+.2*Math.sin(along/15));
+          surface += fold.depth*taper*taper*Math.exp(-Math.hypot(across,1.8)/spread);
+        }
+        heightMap[y*width+x] = surface;
+      }
+    }
+    const pixels = c.createImageData(width,height);
+    let seed = 193;
+    for (let y = 0; y < height; y++) {
+      for (let x = 0; x < width; x++) {
+        const dx = heightMap[y*width+Math.min(x+1,width-1)] - heightMap[y*width+Math.max(x-1,0)];
+        const dy = heightMap[Math.min(y+1,height-1)*width+x] - heightMap[Math.max(y-1,0)*width+x];
+        seed = (Math.imul(seed,1664525)+1013904223) >>> 0;
+        const grain = ((seed >>> 24)/255-.5)*9;
+        const shade = Math.max(170,Math.min(252,232-dx*14-dy*12 + 6*Math.sin(x/52+y/71) + grain));
+        const index = 4*(y*width+x);
+        pixels.data[index] = shade;
+        pixels.data[index+1] = shade;
+        pixels.data[index+2] = shade+2;
+        pixels.data[index+3] = 255;
+      }
+    }
+    c.putImageData(pixels,0,0);
+    return paper;
+  }
+
   function receipt(data, total) {
     const c = document.getElementById('statsPoster').getContext('2d');
-    const ink = '#26211b';
-    const stock = c.createRadialGradient(380,390,100,480,920,1280);
-    stock.addColorStop(0,'#d9d0be');
-    stock.addColorStop(1,'#aaa18f');
-    c.fillStyle = stock;
-    c.fillRect(0,0,1080,1920);
-
+    c.drawImage(receiptPaper ||= createReceiptPaper(),0,0,1080,1920);
+    const ink = '#252525';
+    const mono = '"Lucida Console", "Courier New", monospace';
+    const start = 88, end = 992;
     c.save();
-    c.translate(540,860);
-    c.rotate(-0.018);
-    c.translate(-540,-860);
-    const left = 120, right = 960, top = 196, bottom = 1538;
-    const paper = new Path2D();
-    // Uneven teeth mimic a receipt torn from a printer.
-    paper.moveTo(left,top);
-    for (let x = left + 10; x < right; x += 10) paper.lineTo(x,top + (x % 20 ? -2 : 3));
-    paper.lineTo(right,top);
-    paper.lineTo(right,bottom);
-    for (let x = right - 10; x > left; x -= 10) paper.lineTo(x,bottom + (x % 20 ? 5 : -3));
-    paper.lineTo(left,bottom);
-    paper.closePath();
-    c.shadowColor = 'rgba(53,42,26,.32)';
-    c.shadowBlur = 42;
-    c.shadowOffsetY = 20;
-    c.fillStyle = '#f5eedc';
-    c.fill(paper);
-    c.shadowColor = 'transparent';
-    c.clip(paper);
-
-    // Soft creases and fine feed lines sit beneath the ink.
-    for (const [x,y,angle] of [[535,589,-.035],[540,1151,.079],[530,1471,-.041]]) {
-      c.save();
-      c.translate(x,y);
-      c.rotate(angle);
-      const fold = c.createLinearGradient(0,-38,0,36);
-      fold.addColorStop(0,'transparent');
-      fold.addColorStop(.45,'rgba(120,101,75,.17)');
-      fold.addColorStop(.51,'rgba(255,255,255,.64)');
-      fold.addColorStop(1,'transparent');
-      c.fillStyle = fold;
-      c.fillRect(-520,-38,1040,74);
-      c.restore();
-    }
-    c.fillStyle = 'rgba(72,58,40,.055)';
-    for (let y = top + 3; y < bottom; y += 8) c.fillRect(left,y,right-left,1);
-    c.save();
-    c.globalAlpha = .28;
-    c.globalCompositeOperation = 'soft-light';
-    c.fillStyle = c.createPattern(grain ||= createGrain(),'repeat');
-    c.fillRect(left,top-4,right-left,bottom-top+10);
-    c.restore();
-
-    const mono = '"Courier New", monospace';
-    const print = (value,y,size,{x=540,align='center',weight=700,maxWidth=690}={}) => {
+    const print = (value,y,size,{x=start,align='left',weight=400,font=mono,maxWidth=904}={}) => {
       c.fillStyle = ink;
       c.textAlign = align;
-      c.font = weight + ' ' + size + 'px ' + mono;
+      c.font = weight + ' ' + size + 'px ' + font;
       c.fillText(value,x,y,maxWidth);
     };
-    const start = 194, end = 886;
     const rule = y => {
-      c.strokeStyle = 'rgba(38,33,27,.65)';
-      c.lineWidth = 3;
-      c.setLineDash([12,8]);
+      c.strokeStyle = '#454545';
+      c.lineWidth = 2;
+      c.setLineDash([8,6]);
       c.beginPath(); c.moveTo(start,y); c.lineTo(end,y); c.stroke();
       c.setLineDash([]);
     };
-    print('KAASI',369,112);
-    print(data.titleSuffix === 'year' ? 'YEAR IN REVIEW' : 'ALL-TIME STATS',433,44);
-    print(data.dates.toUpperCase(),487,33);
-    rule(542);
+    const headline = {font:'Arial, sans-serif',weight:800};
+    print('KAASI',350,108,headline);
+    print(data.titleSuffix === 'year' ? 'YEAR IN REVIEW' : 'ALL-TIME STATS',431,52,headline);
+    print(data.dates.toUpperCase(),502,36);
+    rule(551);
+    const right = {x:end,align:'right',maxWidth:350};
+    print('ACTIVITY',609,36);
+    print('COUNT',609,36,right);
+    rule(634);
     const rows = [['EXPENSE ENTRIES',data.counts[0]],['INCOME ENTRIES',data.counts[1]],['DAYS TRACKED',data.days]];
     rows.forEach(([label,value],index) => {
-      const y = 634 + index * 87;
-      print(label,y,39,{x:start,align:'left',maxWidth:400});
-      print(formats.format(value),y,47,{x:end,align:'right',maxWidth:240});
+      const y = 702 + index*76;
+      print(label,y,43,{maxWidth:515});
+      print(formats.format(value),y,43,right);
     });
-    rule(874);
-    print('TOTAL TRANSACTIONS',962,45);
-    print(total,1123,180);
-    rule(1185);
+    rule(902);
+    print('TOTAL TRANSACTIONS',981,46,{weight:700,maxWidth:580});
+    print(total,981,56,{...right,weight:700,maxWidth:300});
+    rule(1019);
     if (data.day) {
-      print('HIGHEST-SPEND DAY',1260,35);
-      print(displayDate(data.day[0]).toUpperCase(),1312,41);
+      print('HIGHEST-SPEND DAY',1107,38,{maxWidth:530});
+      print(displayDate(data.day[0]).toUpperCase(),1107,38,right);
     }
     c.fillStyle = ink;
-    // Decorative printer marks, independent of the user's data.
-    const bars = [4,2,2,5,2,3,1,4,3,1,2,5,4,2,3,1,5,2,2,4,1,3,5,2,2,4,3,1,2,4,1,5,2,3,2,1,4,4,2,3,1,2,5,2,4];
-    let x = 540 - bars.reduce((width,bar) => width + bar + 3,-3) / 2;
+    // The barcode is decorative and never encodes account or transaction data.
+    const bars = [3,8,2,5,3,5,2,9,3,2,5,7,4,3,2,8,2,6,5,2,7,3,2,8,4,4,2,5,9,2,6,2,6,3,4,8,2,3,6,3,7,2,4,7,2,6,3,2,8,4,2,5];
+    let x = (1080-bars.reduce((width,bar)=>width+bar+5,-5))/2;
     for (const bar of bars) {
-      c.fillRect(x,data.day ? 1390 : 1295,bar,47);
-      x += bar + 3;
+      c.fillRect(x,1260,bar,107);
+      x += bar+5;
     }
     c.restore();
   }
