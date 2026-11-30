@@ -37,11 +37,8 @@
 .stats-detail,.stats-layout p {font-size:.85rem;line-height:1.5;color:var(--text-secondary)}
 .stats-detail {display:block;margin-top:3px}
 #statsList section > p {margin:14px 0 0}
-.stats-share header {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:16px}
-.stats-share header h3 {margin:0}
-.stats-share-style {display:flex;align-items:center;gap:8px}
-.stats-share-style label {font-size:.875rem;color:var(--text-secondary)}
-#statsShareStyle {width:auto;min-height:44px}
+.stats-share header {margin-bottom:16px}
+.stats-share header h3 {margin-bottom:4px}
 .stats-share canvas {display:block;width:100%;height:auto;border:1px solid var(--border-color);border-radius:10px}
 .stats-share-actions {display:grid;gap:8px;margin-top:14px}
 .stats-share-actions .btn {width:100%;min-height:44px}
