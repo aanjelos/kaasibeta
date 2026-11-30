@@ -246,70 +246,44 @@
   --chart-tooltip-text: #30291f;
 }
 
-/* Classic pairs a slate canvas with lighter blue panels and ink text. */
+/* Classic restores the earlier charcoal base and blue-gray surface hierarchy. */
 [data-theme="classic"] {
-  color-scheme: light;
-  --bg-primary: #9cadc3;
-  --bg-secondary: #e1e9f3;
-  --bg-tertiary: #edf3f9;
-  --bg-quaternary: #c7d5e6;
-  --text-primary: #18283c;
-  --text-secondary: #324258;
-  --text-placeholder: #4a5c73;
-  --text-on-accent: #241609;
-  --accent-primary-rgb: 109, 47, 9;
-  --accent-selection-outline: var(--accent-primary);
-  --accent-hover: #ee903f;
-  --accent-text-accessible: var(--accent-primary);
-  --income-color: #215e3f;
-  --income-color-rgb: 33, 94, 63;
-  --expense-color: #9c3028;
-  --expense-color-rgb: 156, 48, 40;
-  --warning-color: #76500e;
-  --warning-color-rgb: 118, 80, 14;
-  --button-secondary-hover-bg: var(--bg-tertiary);
-  --button-secondary-hover-border: #657a94;
-  --danger-hover: #77241d;
-  --danger-zone-bg: #f8e5e6;
-  --danger-zone-border: #ce9696;
-  --danger-zone-text: var(--expense-color);
-  --danger-zone-subtext: #7b3934;
-  --border-color: #a6b7cb;
-  --border-light: #8fa3ba;
-  --footer-border-color: #7488a0;
-  --shadow-color: rgba(23, 43, 67, .18);
-  --shadow-color-light: rgba(23, 43, 67, .10);
-  --chart-income-color: var(--income-color);
-  --overview-line-grid: #becddd;
-  --chart-grid-color: #becddd;
-  --chart-tick-color: var(--text-secondary);
-  --chart-legend-color: var(--text-primary);
-  --chart-tooltip-bg: #253850;
-  --chart-tooltip-text: #f5f8fc;
+  color-scheme: dark;
+  --bg-primary: #121212;
+  --bg-secondary: #1e1e1e;
+  --bg-tertiary: #2a2f37;
+  --bg-quaternary: #374151;
+  --history-card-bg: #282d35;
+  --classic-account-bg: #4b5563;
+  --border-color: #39424e;
+  --border-light: #4b5563;
+  --button-secondary-hover-bg: #414d5e;
+  --button-secondary-hover-border: #627084;
+  --overview-line-grid: #39424e;
 }
 
 /* Map legacy utilities to the active palette on surfaces with ink text. */
-:is([data-theme="light"], [data-theme="classic"]) input::placeholder,
-:is([data-theme="light"], [data-theme="classic"]) textarea::placeholder {
+[data-theme="light"] input::placeholder,
+[data-theme="light"] textarea::placeholder {
   color: var(--text-placeholder);
   opacity: 1;
 }
-:is([data-theme="light"], [data-theme="classic"]) :is(.bg-gray-600, .bg-gray-700, .bg-gray-800, .bg-gray-900) {
+[data-theme="light"] :is(.bg-gray-600, .bg-gray-700, .bg-gray-800, .bg-gray-900) {
   background-color: var(--bg-tertiary) !important;
 }
-:is([data-theme="light"], [data-theme="classic"]) :is(.bg-gray-600\/50, .bg-gray-700\/50, .bg-gray-800\/50, .bg-gray-900\/50) {
+[data-theme="light"] :is(.bg-gray-600\/50, .bg-gray-700\/50, .bg-gray-800\/50, .bg-gray-900\/50) {
   background-color: var(--bg-tertiary) !important;
 }
-:is([data-theme="light"], [data-theme="classic"]) :is(.text-gray-50, .text-gray-100, .text-gray-200) {
+[data-theme="light"] :is(.text-gray-50, .text-gray-100, .text-gray-200) {
   color: var(--text-primary) !important;
 }
-:is([data-theme="light"], [data-theme="classic"]) :is(.text-gray-300, .text-gray-400) {
+[data-theme="light"] :is(.text-gray-300, .text-gray-400) {
   color: var(--text-secondary) !important;
 }
-:is([data-theme="light"], [data-theme="classic"]) .text-gray-500 {
+[data-theme="light"] .text-gray-500 {
   color: var(--text-placeholder) !important;
 }
-:is([data-theme="light"], [data-theme="classic"]) :is(.border-gray-600, .border-gray-700) {
+[data-theme="light"] :is(.border-gray-600, .border-gray-700) {
   border-color: var(--border-color) !important;
 }
 
@@ -1768,7 +1742,7 @@ input[type="checkbox"].peer:focus-visible + div {
 }
 
 input[type="date"] { color-scheme: dark; }
-:is([data-theme="light"], [data-theme="classic"]) input[type="date"] { color-scheme: light; }
+[data-theme="light"] input[type="date"] { color-scheme: light; }
 
 #aiExportForm [hidden] { display: none; }
 #aiExportNotes { justify-content: flex-start; gap: .625rem; }
@@ -2884,13 +2858,11 @@ button[data-record-action]:focus-visible, #dismissBudgetTipBtn:focus-visible, #t
 .monthly-empty-grid { grid-template-columns: minmax(0, 1fr) !important; }
 .monthly-empty-grid > div:first-child { grid-column: 1 / -1; }
 [data-theme="light"] #ccHistoryModal .text-white { color: var(--text-primary); }
-[data-theme="classic"] #ccHistoryModal .text-white { color: var(--text-primary); }
 [data-theme="classic"] #ccHistoryListContainer {
   padding: .5rem;
   border-radius: var(--radius-lg);
-  background: var(--bg-secondary);
+  background: var(--history-card-bg);
 }
-[data-theme="classic"] #dashboardTopCardsContainer > div:first-child { background: var(--bg-quaternary) !important; }
 .math-btn.math-btn-equal,
 #settingsModal #shortcutLocal.active, #settingsModal #shortcutCloud.active,
 #settingsModal .shortcut-btn.active,
@@ -3013,7 +2985,9 @@ button[data-record-action]:focus-visible, #dismissBudgetTipBtn:focus-visible, #t
   color: var(--text-primary);
 }
 [data-theme="light"] #dashboardTopCardsContainer > #totalPotentialCard { background-color: #f5e9d8; }
-[data-theme="classic"] #dashboardTopCardsContainer > #totalPotentialCard { background-color: #d1ddeb; }
+[data-theme="classic"] #dashboardTopCardsContainer > div:first-child,
+[data-theme="classic"] #dashboardTopCardsContainer > #totalPotentialCard { background-color: var(--bg-quaternary); }
+[data-theme="classic"] #accountCardsContainer > div { background-color: var(--classic-account-bg); }
 :root:not([data-theme="light"]) #totalPotentialCard .text-gray-300 { color: var(--text-primary); }
 :root:not([data-theme="light"]) #totalPotentialCard .text-gray-400 { color: var(--text-secondary); }
 .edit-btn-container .record-edit-action:is(:hover, :focus-visible),

@@ -18,6 +18,7 @@ Before release, smoke-test upgrades, backup and restore, PIN recovery, offline l
 
 - Review light mode across the dashboard, Settings, and dialogs on desktop and mobile. Focus on surface contrast, text legibility, and how Kaasi’s orange reads on pale backgrounds.
 - Reassess the refined V8 light palette after user feedback.
+- Keep the pale slate Glacier experiment parked (Beta checkpoint `e35b46f`). If revisited, improve contrast with standard expense reds, brand-orange category icons, and an ink-colored wordmark on pale surfaces.
 
 ### Scope and functionality
 

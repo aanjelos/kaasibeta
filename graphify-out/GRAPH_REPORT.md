@@ -1,17 +1,17 @@
 # Graph Report - kaasibeta  (2026-11-30)
 
 ## Corpus Check
-- 61 files · ~121,970 words
+- 61 files · ~122,022 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 11 file(s) not represented in the graph (top: .css 5, (none) 3, .ttf 2)
 
 ## Summary
-- 1185 nodes · 1766 edges · 162 communities (70 shown, 92 thin omitted)
+- 1186 nodes · 1767 edges · 163 communities (71 shown, 92 thin omitted)
 - Extraction: 96% EXTRACTED · 4% INFERRED · 0% AMBIGUOUS · INFERRED: 69 edges (avg confidence: 0.86)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `2a5616cd`
+- Built from commit: `e35b46f2`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -31,11 +31,11 @@
 - Subscription Regression Tests
 - Standalone Error and Confirmation Pages
 - Artwork Attribution and Notices
-- update-app-shell.cjs
+- app.js
 - refreshMonthlyViewIfRelevant
 - storage-ui.js
 - Sync Performance Benchmarks
-- c
+- v7 release staging
 - History Suggestions
 - service-worker.test.cjs
 - Amount Calculator
@@ -48,7 +48,7 @@
 - feature-analytics.test.cjs
 - v6.378n - 2026-10-23
 - serve-sync-qa.cjs
-- history-suggestions.test.cjs
+- ui-polish.test.cjs
 - v6.402n - 2026-10-24
 - Simple Icons Licensing
 - Offline Service Worker
@@ -58,7 +58,7 @@
 - v6.411n - 2026-10-26
 - milestones.test.cjs
 - v6.482n - 2026-11-03
-- v6.407n - 2026-10-25
+- v6.375n - 2026-10-23
 - docs/INDEXEDDB_STORAGE.md
 - v6.387n - 2026-10-23
 - transfer-selection.test.cjs
@@ -110,7 +110,7 @@
 - v6.370n - 2026-10-21
 - v6.385n - 2026-10-23
 - ref_node_assert
-- v6.372n - 2026-10-22
+- v6.366n - 2026-10-21
 - v6.444n - 2026-10-29
 - v6.435n - 2026-10-28
 - v6.404n - 2026-10-25
@@ -124,7 +124,7 @@
 - v6.480n - 2026-11-03
 - v6.445n - 2026-10-29
 - v6.401n - 2026-10-24
-- v6.437n - 2026-10-29
+- v6.364n - 2026-10-21
 - v6.410n - 2026-10-25
 - v6.384n - 2026-10-23
 - v6.422n - 2026-10-28
@@ -133,26 +133,27 @@
 - v6.428n - 2026-10-28
 - v6.436n - 2026-10-28
 - v6.457n - 2026-10-30
-- v6.458n - 2026-10-30
+- v6.416n - 2026-10-26
 - v6.462n - 2026-10-30
 - v6.461n - 2026-10-30
 - v6.459n - 2026-10-30
 - v6.406n - 2026-10-25
 - v6.441n - 2026-10-29
-- v6.434n - 2026-10-28
+- v6.399n - 2026-10-24
 - v6.478n - 2026-11-03
 - v6.427n - 2026-10-28
-- v6.469n - 2026-10-31
+- v6.413n - 2026-10-26
 - v6.425n - 2026-10-28
 - v6.476n - 2026-11-02
 - v6.440n - 2026-10-29
 - v6.454n - 2026-10-30
 - v6.463n - 2026-10-30
 - v6.451n - 2026-10-29
-- v6.376n - 2026-10-23
-- v6.471n - 2026-11-01
+- v6.456n - 2026-10-30
+- v6.464n - 2026-10-30
 - v6.408n - 2026-10-25
 - v6.475n - 2026-11-01
+- v6.450n - 2026-10-29
 - v6.448n - 2026-10-29
 - v6.466n - 2026-10-31
 - v6.443n - 2026-10-29
@@ -177,7 +178,7 @@
 
 ## God Nodes (most connected - your core abstractions)
 1. `Kaasi v7 - Development Changelog` - 148 edges
-2. `Kaasi v8 - Development Changelog` - 72 edges
+2. `Kaasi v8 - Development Changelog` - 73 edges
 3. `renderDashboard()` - 27 edges
 4. `Kaasi Beta application shell` - 27 edges
 5. `syncCloudData()` - 24 edges
@@ -188,6 +189,8 @@
 10. `v6.362n - 2026-10-20` - 12 edges
 
 ## Surprising Connections (you probably didn't know these)
+- `Release branch` --references--> `main()`  [INFERRED]
+  docs/V7_RELEASE_STAGING.md → tests/fetch-official-subscription-icons.cjs
 - `Chart.js MIT Notice` --semantically_similar_to--> `LobeHub MIT Notice`  [INFERRED] [semantically similar]
   licenses/chartjs.txt → img/subscriptions/LOBE_ICONS_LICENSE.txt
 - `jsPDF MIT Notice` --semantically_similar_to--> `LobeHub MIT Notice`  [INFERRED] [semantically similar]
@@ -196,8 +199,6 @@
   licenses/supabase-js.txt → img/subscriptions/LOBE_ICONS_LICENSE.txt
 - `Tailwind CSS MIT Notice` --semantically_similar_to--> `LobeHub MIT Notice`  [INFERRED] [semantically similar]
   licenses/tailwindcss.txt → img/subscriptions/LOBE_ICONS_LICENSE.txt
-- `Release branch` --references--> `main()`  [INFERRED]
-  docs/V7_RELEASE_STAGING.md → tests/fetch-official-subscription-icons.cjs
 
 ## Import Cycles
 - None detected.
@@ -206,7 +207,7 @@
 - **Credit-card settings purchase entry and payment history** — index_accounts_settings, index_credit_card_entry, index_credit_card_history [EXTRACTED 1.00]
 - **Local and cloud data recovery surfaces** — index_storage_recovery, index_backup_settings, index_cloud_restore_lock, index_cloud_conflict_review, index_session_recovery [INFERRED 0.85]
 
-## Communities (162 total, 92 thin omitted)
+## Communities (163 total, 92 thin omitted)
 
 ### Community 0 - "ui.js"
 Cohesion: 0.11
@@ -214,7 +215,7 @@ Nodes (24): applyAppearance(), calculateCashTotal(), closeModal(), dismissSource
 
 ### Community 1 - "Kaasi v7 - Development Changelog"
 Cohesion: 0.04
-Nodes (47): 1. [Enhancement] Consistent Sync Difference Counts, 1. [Enhancement] Export Existing Data Before Storage Upgrade, 1. [Fix] Preserve Payments When Deleting Credit Card Purchases, 1. [Fix] Retain Overdue Renewals When Adding a Past Payment Date, 1. [Fix] Transparent Fansly Logo, 1. [Improvement] Independent Subscription Payments and Simple Date Corrections, 1. [UX] Require an Explicit Prefix for OnlyFans Suggestions, Cash Counter in Extras (+39 more)
+Nodes (45): 1. [Enhancement] Keep Descriptions in the Entry Column, 1. [Enhancement] Simplified Sync Comparison Dialog, 1. [Fix] Transparent Fansly Logo, 1. [UI] Restore Mobile Subscriptions Icon, Device-specific Sync Pause and Import Protection, First-Run Setup and Tour, Inline Cash Counter, Kaasi v7 - Development Changelog (+37 more)
 
 ### Community 2 - "App Shell and Settings Surfaces"
 Cohesion: 0.07
@@ -229,8 +230,8 @@ Cohesion: 0.06
 Nodes (25): CATEGORY_ICONS, ccHistoryOpenMonthKeys, ccSelectedMonth, ccSelectedYear, deepMerge(), DEFAULT_CATEGORY_ICONS, ensureDefaultAccounts(), ensureDefaultCategories() (+17 more)
 
 ### Community 5 - "IndexedDB Regression Tests"
-Cohesion: 0.08
-Nodes (19): devDependencies, fake-indexeddb@6.2.4, name, private, scripts, test, fake-indexeddb, assert (+11 more)
+Cohesion: 0.06
+Nodes (25): devDependencies, fake-indexeddb@6.2.4, name, private, scripts, test, fake-indexeddb, assert (+17 more)
 
 ### Community 6 - "Interaction Regression Tests"
 Cohesion: 0.07
@@ -241,20 +242,20 @@ Cohesion: 0.15
 Nodes (22): addCategory(), buildBudgetCategoryCheckboxes(), deleteBudget(), deleteCategory(), handleAddBudgetSubmit(), handleEditBudgetSubmit(), handleManageAccountsSubmit(), openCategoryIconPicker() (+14 more)
 
 ### Community 9 - "Backups and Cloud Sessions"
-Cohesion: 0.07
-Nodes (26): activeBalanceAnimations, animateValue(), previousBalances, updateTabIndicator(), initializeGlobalTooltips(), hideTooltip(), updateTooltipPosition(), initializeUI() (+18 more)
+Cohesion: 0.14
+Nodes (15): buildAiExport(), checkAndTriggerBackupReminder(), completeDeletion(), downloadAiExport(), exportData(), fetchAndUpdateLastCloudSyncTime(), handleBackupReminderDismiss(), initializeSupabase() (+7 more)
 
 ### Community 10 - "ref_node_path"
-Cohesion: 0.25
-Nodes (5): c, fs, path, root, vm
+Cohesion: 0.14
+Nodes (10): c, fs, path, root, vm, context, fs, path (+2 more)
 
 ### Community 11 - "fetch-official-subscription-icons.cjs"
-Cohesion: 0.11
-Nodes (19): Analytics follow-up, 2026-11-08, Before publishing, Release branch, Release contents, Remaining release checks, v7 release staging, Verification, dir (+11 more)
+Cohesion: 0.17
+Nodes (14): dir, fs, get(), icoImage(), main(), worker(), overrides, path (+6 more)
 
 ### Community 12 - "Subscription Regression Tests"
-Cohesion: 0.12
-Nodes (7): assert, fs, path, root, test, vm, {webcrypto}
+Cohesion: 0.08
+Nodes (9): assert, env(), c, fs, path, root, test, vm (+1 more)
 
 ### Community 13 - "Standalone Error and Confirmation Pages"
 Cohesion: 0.25
@@ -264,9 +265,9 @@ Nodes (14): Google Analytics Page Tracking, External Font Awesome 6.5.1 Styleshe
 Cohesion: 0.25
 Nodes (7): Other Code: MIT, Font Awesome Free License, Font Files: SIL OFL 1.1, SVG and JS Icons: CC BY 4.0, Subscription Artwork Maintenance, Artwork Contact Sheet and Tests, Complete Font Awesome Free Notices
 
-### Community 15 - "update-app-shell.cjs"
-Cohesion: 0.20
-Nodes (6): { createHash }, files, fs, html, path, root
+### Community 15 - "app.js"
+Cohesion: 0.12
+Nodes (11): activeBalanceAnimations, animateValue(), previousBalances, updateTabIndicator(), initializeGlobalTooltips(), hideTooltip(), updateTooltipPosition(), initializeUI() (+3 more)
 
 ### Community 16 - "refreshMonthlyViewIfRelevant"
 Cohesion: 0.15
@@ -279,6 +280,10 @@ Nodes (14): activeStorageRecoverySource(), addMigrationExport(), authorizeStorag
 ### Community 18 - "Sync Performance Benchmarks"
 Cohesion: 0.15
 Nodes (9): baseline, baselineFiles, { environment }, fs, path, { performance }, { runtime, syncCloud }, sourceFs (+1 more)
+
+### Community 19 - "v7 release staging"
+Cohesion: 0.25
+Nodes (7): Analytics follow-up, 2026-11-08, Before publishing, Release branch, Release contents, Remaining release checks, v7 release staging, Verification
 
 ### Community 20 - "History Suggestions"
 Cohesion: 0.29
@@ -301,8 +306,8 @@ Cohesion: 0.42
 Nodes (8): addPinDigit(), onAppUnlocked(), removePinDigit(), showForgotPinModal(), showPinLockScreen(), updatePinDots(), verifyPin(), verifyRecoveryCode()
 
 ### Community 25 - "ref_node_fs"
-Cohesion: 0.14
-Nodes (12): context, fs, path, root, vm, fs, path, chooseFrame() (+4 more)
+Cohesion: 0.33
+Nodes (5): chooseFrame(), frames, fs, luminance(), path
 
 ### Community 26 - "PWA Manifest"
 Cohesion: 0.22
@@ -324,9 +329,9 @@ Nodes (8): assert, fs, globals, helper, onboarding(), c, test, vm
 Cohesion: 0.22
 Nodes (8): context, fixture, fs, http, path, remote, root, vm
 
-### Community 32 - "history-suggestions.test.cjs"
-Cohesion: 0.25
-Nodes (5): assert, context, fs, test, vm
+### Community 32 - "ui-polish.test.cjs"
+Cohesion: 0.29
+Nodes (4): assert, fs, test, vm
 
 ### Community 35 - "Offline Service Worker"
 Cohesion: 0.53
@@ -350,7 +355,7 @@ Nodes (3): Coordinated application, asset and worker versions, CRLF-normalized S
 
 ### Community 50 - "Kaasi v8 - Development Changelog"
 Cohesion: 0.03
-Nodes (72): Kaasi v8 - Development Changelog, v7.510m - 2026-11-21, v7.511m - 2026-11-21, v7.512m - 2026-11-21, v7.513m - 2026-11-21, v7.514m - 2026-11-21, v7.515m - 2026-11-21, v7.516m - 2026-11-21 (+64 more)
+Nodes (73): Kaasi v8 - Development Changelog, v7.510m - 2026-11-21, v7.511m - 2026-11-21, v7.512m - 2026-11-21, v7.513m - 2026-11-21, v7.514m - 2026-11-21, v7.515m - 2026-11-21, v7.516m - 2026-11-21 (+65 more)
 
 ### Community 51 - "features.js"
 Cohesion: 0.14
@@ -486,27 +491,27 @@ Nodes (3): Sync Comparison, Transfer Account Selection, v6.465n - 2026-10-31
 
 ### Community 96 - "ref_node_assert"
 Cohesion: 0.10
-Nodes (13): assert, fs, summarize, test, vm, assert, fs, test (+5 more)
+Nodes (14): assert, context, fs, test, vm, assert, fs, summarize (+6 more)
 
 ## Knowledge Gaps
 - **1 isolated node(s):** `Planned advisory duplicate-entry warning`
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 591 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 592 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
 - **92 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `Kaasi v7 - Development Changelog` connect `Kaasi v7 - Development Changelog` to `v6.378n - 2026-10-23`, `v6.402n - 2026-10-24`, `v6.389n - 2026-10-23`, `v6.411n - 2026-10-26`, `v6.482n - 2026-11-03`, `v6.407n - 2026-10-25`, `v6.387n - 2026-10-23`, `v6.432n - 2026-10-28`, `v6.362n - 2026-10-20`, `v6.403n - 2026-10-25`, `v6.479n - 2026-11-03`, `v6.365n - 2026-10-21`, `v6.400n - 2026-10-24`, `v6.377n - 2026-10-23`, `v6.371n - 2026-10-22`, `v6.393n - 2026-10-24`, `v6.368n - 2026-10-21`, `v6.363n - 2026-10-20`, `v6.395n - 2026-10-24`, `v6.421n - 2026-10-27`, `v6.398n - 2026-10-24`, `v6.369n - 2026-10-21`, `v6.381n - 2026-10-23`, `v6.394n - 2026-10-24`, `v6.418n - 2026-10-26`, `v6.412n - 2026-10-26`, `v6.373n - 2026-10-22`, `v6.374n - 2026-10-22`, `v6.380n - 2026-10-23`, `v6.367n - 2026-10-21`, `v6.397n - 2026-10-24`, `v6.390n - 2026-10-23`, `v6.414n - 2026-10-26`, `v6.379n - 2026-10-23`, `v6.396n - 2026-10-24`, `v6.382n - 2026-10-23`, `v6.383n - 2026-10-23`, `v6.409n - 2026-10-25`, `v6.468n - 2026-10-31`, `v6.465n - 2026-10-31`, `v6.433n - 2026-10-28`, `v6.417n - 2026-10-26`, `v6.460n - 2026-10-30`, `v6.391n - 2026-10-23`, `v6.392n - 2026-10-23`, `v6.419n - 2026-10-26`, `v6.370n - 2026-10-21`, `v6.385n - 2026-10-23`, `v6.372n - 2026-10-22`, `v6.444n - 2026-10-29`, `v6.435n - 2026-10-28`, `v6.404n - 2026-10-25`, `v6.420n - 2026-10-26`, `v6.467n - 2026-10-31`, `v6.453n - 2026-10-30`, `v6.429n - 2026-10-28`, `v6.455n - 2026-10-30`, `v6.388n - 2026-10-23`, `v6.386n - 2026-10-23`, `v6.480n - 2026-11-03`, `v6.445n - 2026-10-29`, `v6.401n - 2026-10-24`, `v6.437n - 2026-10-29`, `v6.410n - 2026-10-25`, `v6.384n - 2026-10-23`, `v6.422n - 2026-10-28`, `v6.423n - 2026-10-28`, `v6.447n - 2026-10-29`, `v6.428n - 2026-10-28`, `v6.436n - 2026-10-28`, `v6.457n - 2026-10-30`, `v6.458n - 2026-10-30`, `v6.462n - 2026-10-30`, `CHANGELOG_v8.md`, `v6.461n - 2026-10-30`, `v6.459n - 2026-10-30`, `v6.406n - 2026-10-25`, `v6.441n - 2026-10-29`, `v6.434n - 2026-10-28`, `v6.478n - 2026-11-03`, `v6.427n - 2026-10-28`, `v6.469n - 2026-10-31`, `v6.425n - 2026-10-28`, `v6.476n - 2026-11-02`, `v6.440n - 2026-10-29`, `v6.454n - 2026-10-30`, `v6.463n - 2026-10-30`, `v6.451n - 2026-10-29`, `v6.376n - 2026-10-23`, `v6.471n - 2026-11-01`, `v6.408n - 2026-10-25`, `v6.475n - 2026-11-01`, `v6.448n - 2026-10-29`, `v6.466n - 2026-10-31`, `v6.443n - 2026-10-29`, `v6.431n - 2026-10-28`, `v6.452n - 2026-10-30`, `v6.430n - 2026-10-28`, `v6.481n - 2026-11-03`, `v6.474n - 2026-11-01`, `v6.446n - 2026-10-29`, `v6.405n - 2026-10-25`, `v6.449n - 2026-10-29`, `v6.439n - 2026-10-29`, `v6.472n - 2026-11-01`, `v6.470n - 2026-10-31`, `v6.477n - 2026-11-03`, `v6.473n - 2026-11-01`, `v6.438n - 2026-10-29`, `v6.424n - 2026-10-28`, `v6.442n - 2026-10-29`, `v6.426n - 2026-10-28`?**
-  _High betweenness centrality (0.091) - this node is a cross-community bridge._
+- **Why does `Kaasi v7 - Development Changelog` connect `Kaasi v7 - Development Changelog` to `v6.378n - 2026-10-23`, `v6.402n - 2026-10-24`, `v6.389n - 2026-10-23`, `v6.411n - 2026-10-26`, `v6.482n - 2026-11-03`, `v6.375n - 2026-10-23`, `v6.387n - 2026-10-23`, `v6.432n - 2026-10-28`, `v6.362n - 2026-10-20`, `v6.403n - 2026-10-25`, `v6.479n - 2026-11-03`, `v6.365n - 2026-10-21`, `v6.400n - 2026-10-24`, `v6.377n - 2026-10-23`, `v6.371n - 2026-10-22`, `v6.393n - 2026-10-24`, `v6.368n - 2026-10-21`, `v6.363n - 2026-10-20`, `v6.395n - 2026-10-24`, `v6.421n - 2026-10-27`, `v6.398n - 2026-10-24`, `v6.369n - 2026-10-21`, `v6.381n - 2026-10-23`, `v6.394n - 2026-10-24`, `v6.418n - 2026-10-26`, `v6.412n - 2026-10-26`, `v6.373n - 2026-10-22`, `v6.374n - 2026-10-22`, `v6.380n - 2026-10-23`, `v6.367n - 2026-10-21`, `v6.397n - 2026-10-24`, `v6.390n - 2026-10-23`, `v6.414n - 2026-10-26`, `v6.379n - 2026-10-23`, `v6.396n - 2026-10-24`, `v6.382n - 2026-10-23`, `v6.383n - 2026-10-23`, `v6.409n - 2026-10-25`, `v6.468n - 2026-10-31`, `v6.465n - 2026-10-31`, `v6.433n - 2026-10-28`, `v6.417n - 2026-10-26`, `v6.460n - 2026-10-30`, `v6.391n - 2026-10-23`, `v6.392n - 2026-10-23`, `v6.419n - 2026-10-26`, `v6.370n - 2026-10-21`, `v6.385n - 2026-10-23`, `v6.366n - 2026-10-21`, `v6.444n - 2026-10-29`, `v6.435n - 2026-10-28`, `v6.404n - 2026-10-25`, `v6.420n - 2026-10-26`, `v6.467n - 2026-10-31`, `v6.453n - 2026-10-30`, `v6.429n - 2026-10-28`, `v6.455n - 2026-10-30`, `v6.388n - 2026-10-23`, `v6.386n - 2026-10-23`, `v6.480n - 2026-11-03`, `v6.445n - 2026-10-29`, `v6.401n - 2026-10-24`, `v6.364n - 2026-10-21`, `v6.410n - 2026-10-25`, `v6.384n - 2026-10-23`, `v6.422n - 2026-10-28`, `v6.423n - 2026-10-28`, `v6.447n - 2026-10-29`, `v6.428n - 2026-10-28`, `v6.436n - 2026-10-28`, `v6.457n - 2026-10-30`, `v6.416n - 2026-10-26`, `v6.462n - 2026-10-30`, `CHANGELOG_v8.md`, `v6.461n - 2026-10-30`, `v6.459n - 2026-10-30`, `v6.406n - 2026-10-25`, `v6.441n - 2026-10-29`, `v6.399n - 2026-10-24`, `v6.478n - 2026-11-03`, `v6.427n - 2026-10-28`, `v6.413n - 2026-10-26`, `v6.425n - 2026-10-28`, `v6.476n - 2026-11-02`, `v6.440n - 2026-10-29`, `v6.454n - 2026-10-30`, `v6.463n - 2026-10-30`, `v6.451n - 2026-10-29`, `v6.456n - 2026-10-30`, `v6.464n - 2026-10-30`, `v6.408n - 2026-10-25`, `v6.475n - 2026-11-01`, `v6.450n - 2026-10-29`, `v6.448n - 2026-10-29`, `v6.466n - 2026-10-31`, `v6.443n - 2026-10-29`, `v6.431n - 2026-10-28`, `v6.452n - 2026-10-30`, `v6.430n - 2026-10-28`, `v6.481n - 2026-11-03`, `v6.474n - 2026-11-01`, `v6.446n - 2026-10-29`, `v6.405n - 2026-10-25`, `v6.449n - 2026-10-29`, `v6.439n - 2026-10-29`, `v6.472n - 2026-11-01`, `v6.470n - 2026-10-31`, `v6.477n - 2026-11-03`, `v6.473n - 2026-11-01`, `v6.438n - 2026-10-29`, `v6.424n - 2026-10-28`, `v6.442n - 2026-10-29`, `v6.426n - 2026-10-28`?**
+  _High betweenness centrality (0.085) - this node is a cross-community bridge._
 - **What connects `Planned advisory duplicate-entry warning` to the rest of the system?**
   _1 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `ui.js` be split into smaller, more focused modules?**
   _Cohesion score 0.11088709677419355 - nodes in this community are weakly interconnected._
 - **Why does `Kaasi v8 - Development Changelog` connect `Kaasi v8 - Development Changelog` to `CHANGELOG_v8.md`?**
-  _High betweenness centrality (0.036) - this node is a cross-community bridge._
+  _High betweenness centrality (0.030) - this node is a cross-community bridge._
 - **Should `Kaasi v7 - Development Changelog` be split into smaller, more focused modules?**
-  _Cohesion score 0.0425531914893617 - nodes in this community are weakly interconnected._
-- **Why does `Element` connect `UI Test Runtime` to `Interaction Regression Tests`?**
-  _High betweenness centrality (0.029) - this node is a cross-community bridge._
+  _Cohesion score 0.044444444444444446 - nodes in this community are weakly interconnected._
+- **Why does `main()` connect `fetch-official-subscription-icons.cjs` to `v7 release staging`?**
+  _High betweenness centrality (0.023) - this node is a cross-community bridge._
 - **Should `App Shell and Settings Surfaces` be split into smaller, more focused modules?**
   _Cohesion score 0.07077922077922078 - nodes in this community are weakly interconnected._

@@ -131,9 +131,9 @@
 .settings-theme-light { background: #f3ecdf; border-color: #cbbda8; }
 .settings-theme-light::before { background: #fffdf8; border-color: #d9cebd; }
 .settings-theme-light::after { background: linear-gradient(var(--accent-brand) 0 13px, transparent 13px 22px, #fffdf8 22px 42px, transparent 42px); }
-.settings-theme-classic { background: #9cadc3; border-color: #8fa3ba; }
-.settings-theme-classic::before { background: #c7d5e6; border-color: #a6b7cb; }
-.settings-theme-classic::after { background: linear-gradient(var(--accent-brand) 0 13px, transparent 13px 22px, #e1e9f3 22px 42px, transparent 42px); }
+.settings-theme-classic { background: #121212; border-color: #39424e; }
+.settings-theme-classic::before { background: #1e1e1e; border-color: #39424e; }
+.settings-theme-classic::after { background: linear-gradient(#374151 0 13px, transparent 13px 22px, #2a2f37 22px 42px, transparent 42px); }
 .settings-theme-label { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 10px; }
 .settings-theme-label i { color: var(--accent-primary); }
 [aria-pressed="false"] .settings-theme-label i { visibility: hidden; }
@@ -208,8 +208,7 @@
 #settingsAboutSection #personal-logo { width: 110px; max-width: 100%; height: auto; }
 #settingsAboutSection a, #settingsModal #userEmail { color: var(--settings-link-color, var(--accent-primary)); }
 [data-theme="light"] #settingsModal { --settings-link-color: #a94808; }
-[data-theme="classic"] #settingsModal { --settings-link-color: var(--accent-primary); }
-[data-theme="classic"] :is(.settings-sidebar, .settings-topbar) { background: var(--bg-quaternary); }
+[data-theme="classic"] #settingsModal { --settings-card-bg: var(--history-card-bg); }
 [data-theme="light"] #settingsModal .text-red-400, [data-theme="light"] #settingsModal .text-expense { color: #b3362c; }
 #settingsSubscriptionHost .subscription-toolbar { margin-top: 0; margin-bottom: 12px; }
 #settingsSubscriptionHost .subscription-list { max-height: none; padding-right: 0; overflow: visible; }
