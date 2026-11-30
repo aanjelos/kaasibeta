@@ -617,6 +617,10 @@ select:focus {
   border-color: var(--button-primary-bg);
 }
 [data-theme="light"] .btn-primary { --text-on-accent: var(--bg-secondary); }
+[data-theme="dark"] .btn-primary {
+  --text-on-accent: #222222;
+  --button-primary-hover-bg: #ea8330;
+}
 @media (hover: hover) and (pointer: fine) {
 .btn-primary:hover {
   background-color: var(--button-primary-hover-bg);
