@@ -2,10 +2,6 @@
 
 Versioned features, bug fixes, and maintenance updates for Kaasi Beta, listed newest first. V8 development builds use `v7.<internal number>m` until the public V8 release. Earlier maintenance builds are in the [V7 changelog](v7%20Changelog/CHANGELOG_v7.md).
 
-## v7.587m
-
-- Remove Export for AI Assistants from Data & Backups. Standard JSON backup and restore remain available.
-
 ## v7.586m
 
 - Let desktop users close Settings by clicking beyond the content margins while keeping sidebar navigation and the toolbar interactive.
@@ -33,14 +29,6 @@ Versioned features, bug fixes, and maintenance updates for Kaasi Beta, listed ne
 ## v7.580m
 
 - Add Classic, a slate-blue appearance option with coordinated surfaces, controls, charts, and Kaasi-orange accents.
-
-## v7.579m
-
-- Shorten AI export filenames to kaasi-ai-export-YYYY-MM-DD.json.
-
-## v7.578m
-
-- Add a compact, all-time Export for AI under Data & Backups with account names and descriptions, optional Daily Notes, and a filename distinct from backups.
 
 ## v7.577m
 
