@@ -147,16 +147,111 @@ const KaasiStats = (() => {
     if (spendDay) {
       text('Highest-spend day · ' + spendDay,1510,'500 38px Satoshi, system-ui, sans-serif','#a1a1aa');
     }
-    const activity = supporting.map(([value,label]) => formats.format(value) + ' ' + label).join(', ');
-    canvas.setAttribute('aria-label', data.title + ', ' + data.dates + ': ' + total +
-      ' transactions logged, ' + activity + (spendDay ? '. Highest-spend day: ' + spendDay : ''));
+  }
+
+  function receipt(data, total) {
+    const c = document.getElementById('statsPoster').getContext('2d');
+    const ink = '#26211b';
+    const stock = c.createRadialGradient(380,390,100,480,920,1280);
+    stock.addColorStop(0,'#d9d0be');
+    stock.addColorStop(1,'#aaa18f');
+    c.fillStyle = stock;
+    c.fillRect(0,0,1080,1920);
+
+    c.save();
+    c.translate(540,860);
+    c.rotate(-0.018);
+    c.translate(-540,-860);
+    const left = 120, right = 960, top = 196, bottom = 1538;
+    const paper = new Path2D();
+    // Uneven teeth mimic a receipt torn from a printer.
+    paper.moveTo(left,top);
+    for (let x = left + 10; x < right; x += 10) paper.lineTo(x,top + (x % 20 ? -2 : 3));
+    paper.lineTo(right,top);
+    paper.lineTo(right,bottom);
+    for (let x = right - 10; x > left; x -= 10) paper.lineTo(x,bottom + (x % 20 ? 5 : -3));
+    paper.lineTo(left,bottom);
+    paper.closePath();
+    c.shadowColor = 'rgba(53,42,26,.32)';
+    c.shadowBlur = 42;
+    c.shadowOffsetY = 20;
+    c.fillStyle = '#f5eedc';
+    c.fill(paper);
+    c.shadowColor = 'transparent';
+    c.clip(paper);
+
+    // Soft creases and fine feed lines sit beneath the ink.
+    for (const [x,y,angle] of [[535,589,-.035],[540,1151,.079],[530,1471,-.041]]) {
+      c.save();
+      c.translate(x,y);
+      c.rotate(angle);
+      const fold = c.createLinearGradient(0,-38,0,36);
+      fold.addColorStop(0,'transparent');
+      fold.addColorStop(.45,'rgba(120,101,75,.17)');
+      fold.addColorStop(.51,'rgba(255,255,255,.64)');
+      fold.addColorStop(1,'transparent');
+      c.fillStyle = fold;
+      c.fillRect(-520,-38,1040,74);
+      c.restore();
+    }
+    c.fillStyle = 'rgba(72,58,40,.055)';
+    for (let y = top + 3; y < bottom; y += 8) c.fillRect(left,y,right-left,1);
+    c.save();
+    c.globalAlpha = .28;
+    c.globalCompositeOperation = 'soft-light';
+    c.fillStyle = c.createPattern(grain ||= createGrain(),'repeat');
+    c.fillRect(left,top-4,right-left,bottom-top+10);
+    c.restore();
+
+    const mono = '"Courier New", monospace';
+    const print = (value,y,size,{x=540,align='center',weight=700,maxWidth=690}={}) => {
+      c.fillStyle = ink;
+      c.textAlign = align;
+      c.font = weight + ' ' + size + 'px ' + mono;
+      c.fillText(value,x,y,maxWidth);
+    };
+    const start = 194, end = 886;
+    const rule = y => {
+      c.strokeStyle = 'rgba(38,33,27,.65)';
+      c.lineWidth = 3;
+      c.setLineDash([12,8]);
+      c.beginPath(); c.moveTo(start,y); c.lineTo(end,y); c.stroke();
+      c.setLineDash([]);
+    };
+    print('KAASI',369,112);
+    print(data.titleSuffix === 'year' ? 'YEAR IN REVIEW' : 'ALL-TIME STATS',433,44);
+    print(data.dates.toUpperCase(),487,33);
+    rule(542);
+    const rows = [['EXPENSE ENTRIES',data.counts[0]],['INCOME ENTRIES',data.counts[1]],['DAYS TRACKED',data.days]];
+    rows.forEach(([label,value],index) => {
+      const y = 634 + index * 87;
+      print(label,y,39,{x:start,align:'left',maxWidth:400});
+      print(formats.format(value),y,47,{x:end,align:'right',maxWidth:240});
+    });
+    rule(874);
+    print('TOTAL TRANSACTIONS',962,45);
+    print(total,1123,180);
+    rule(1185);
+    if (data.day) {
+      print('HIGHEST-SPEND DAY',1260,35);
+      print(displayDate(data.day[0]).toUpperCase(),1312,41);
+    }
+    c.fillStyle = ink;
+    // Decorative printer marks, independent of the user's data.
+    const bars = [4,2,2,5,2,3,1,4,3,1,2,5,4,2,3,1,5,2,2,4,1,3,5,2,2,4,3,1,2,4,1,5,2,3,2,1,4,4,2,3,1,2,5,2,4];
+    let x = 540 - bars.reduce((width,bar) => width + bar + 3,-3) / 2;
+    for (const bar of bars) {
+      c.fillRect(x,data.day ? 1390 : 1295,bar,47);
+      x += bar + 3;
+    }
+    c.restore();
   }
 
   function loadAssets() {
     if (!assets) {
       logo = new Image();
       logo.src = 'img/FullLogo.svg';
-      grain = createGrain();
+      grain ||= createGrain();
       assets = Promise.all([logo.decode(),document.fonts.load('132px "Instrument Serif"'),document.fonts.load('500 58px Satoshi')]);
     }
     return assets;
@@ -189,6 +284,8 @@ const KaasiStats = (() => {
       group('Top five income entries',rankedEntries(data.top[1],'Income'),data.top[1].length ? '' : 'No income in this period.'),
       group('Activity',[['First transaction',data.first ? displayDate(data.first) : '—'],['Latest transaction',data.last ? displayDate(data.last) : '—'],['Days tracked',formats.format(data.days)],['Active months',formats.format(data.months)]]));
     const canvas = document.getElementById('statsPoster');
+    const style = document.getElementById('statsShareStyle');
+    style.onchange = null;
     canvas.parentElement.hidden = !data.first;
     save.disabled = true;
     share.hidden = true;
@@ -204,18 +301,33 @@ const KaasiStats = (() => {
       data.dates = month === '01' ? 'January ' + year :
         'January to ' + monthName.format(new Date(today+'T12:00:00')) + ' ' + year;
     }
-    try {
-      await loadAssets();
-      if (token !== revision) return;
-      poster(data,total);
-      const blob = await new Promise(resolve => canvas.toBlob(resolve,'image/png'));
-      if (token !== revision) return;
-      if (!blob) throw new Error('Image unavailable');
-      file = new File([blob],'my-kaasi-'+period+'.png',{type:'image/png'});
-      save.disabled = false;
-      share.hidden = !navigator.canShare?.({files:[file]});
-    } catch {
-      if (token === revision) { assets = null; showNotification('Could not prepare the share image. Reopen Stats to retry.','error'); }
+    async function renderShareImage(renderToken = ++revision) {
+      const printStyle = style.value === 'receipt';
+      save.disabled = true;
+      share.hidden = true;
+      file = null;
+      try {
+        if (!printStyle) await loadAssets();
+        if (renderToken !== revision) return;
+        if (printStyle) receipt(data,total);
+        else poster(data,total);
+        const spendDay = data.day ? '. Highest-spend day: ' + displayDate(data.day[0]) : '';
+        canvas.setAttribute('aria-label', data.title + ', ' + data.dates + ': ' + total +
+          ' transactions logged, ' + formats.format(data.counts[0]) + ' expenses logged, ' +
+          formats.format(data.counts[1]) + ' income entries, ' + formats.format(data.days) + ' days with activity' + spendDay);
+        const blob = await new Promise(resolve => canvas.toBlob(resolve,'image/png'));
+        if (renderToken !== revision) return;
+        if (!blob) throw new Error('Image unavailable');
+        const filename = 'my-kaasi-' + period + (printStyle ? '-receipt' : '') + '.png';
+        file = new File([blob],filename,{type:'image/png'});
+        save.disabled = false;
+        share.hidden = !navigator.canShare?.({files:[file]});
+      } catch {
+        if (renderToken === revision) {
+          if (!printStyle) assets = null;
+          showNotification('Could not prepare the share image. Reopen Stats to retry.','error');
+        }
+      }
     }
     save.onclick = () => {
       if (!file) return;
@@ -224,9 +336,12 @@ const KaasiStats = (() => {
       setTimeout(()=>URL.revokeObjectURL(url),60000);
     };
     share.onclick = async () => {
+      if (!file) return;
       try { await navigator.share({files:[file]}); }
       catch (error) { if (error.name!=='AbortError') showNotification('Sharing is unavailable. Use Save image.','warning'); }
     };
+    style.onchange = () => renderShareImage();
+    await renderShareImage(token);
   }
   return {open,summarize};
 })();
