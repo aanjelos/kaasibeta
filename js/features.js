@@ -2117,8 +2117,6 @@ function renderMonthlyDetails(
       categoryDots.set(category, li.querySelector(".monthly-category-dot"));
       categoryList.appendChild(li);
     });
-  } else {
-      categoryList.innerHTML = '<li class="flex flex-col items-center justify-center py-8 text-gray-500"><i class="fas fa-folder-open text-3xl mb-3 opacity-40"></i><p class="text-sm font-medium">No expenses this month</p></li>';
   }
   summaryCard.appendChild(categoryList);
 
@@ -2204,20 +2202,20 @@ function renderMonthlyDetails(
     setTimeout(() => {
       if (categorySection.isConnected) renderMonthlyPieChart(pieData, isUpdate, categoryDots);
     }, 100);
-  } else if (sortedCategories.length === 0) {
+    categorySection.appendChild(summaryCard);
+  } else {
     if (monthlyPieChartInstance) {
       monthlyPieChartInstance.destroy();
       monthlyPieChartInstance = null;
     }
     const noChartCard = document.createElement("div");
     noChartCard.className =
-      "p-4 rounded-lg h-72 md:h-80 flex flex-col";
+      "p-4";
     noChartCard.innerHTML =
       '<h3 class="text-lg font-semibold mb-3 text-center">Category Distribution</h3>' +
-      '<div class="flex flex-col items-center justify-center flex-grow text-gray-500"><i class="fas fa-chart-pie text-5xl mb-4 opacity-30"></i><p class="text-sm font-medium">No expense data for chart</p></div>';
+      '<div class="flex flex-col items-center justify-center py-8 text-center text-gray-400"><i class="fas fa-chart-pie text-3xl mb-3 opacity-40" aria-hidden="true"></i><p class="text-sm font-medium">No expenses to show</p></div>';
     categorySection.appendChild(noChartCard);
   }
-  categorySection.appendChild(summaryCard);
 
   contentGrid.appendChild(categorySection);
   container.appendChild(contentGrid);
