@@ -2,6 +2,11 @@
 
 Versioned features, bug fixes, and maintenance updates for Kaasi Beta, listed newest first. V8 development builds use `v7.<internal number>m` until the public V8 release. Earlier maintenance builds are in the [V7 changelog](v7%20Changelog/CHANGELOG_v7.md).
 
+## v7.595m
+
+- Render large All Transactions results in batches while calculating the full result count and totals immediately.
+- Verify the pinned Font Awesome CDN stylesheet with Subresource Integrity.
+
 ## v7.594m
 
 - Remove unused Settings navigation and cloud sync wrappers. Exercise the active entry points in the regression tests.

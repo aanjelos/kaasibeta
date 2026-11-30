@@ -1177,7 +1177,9 @@ function refreshMonthlyViewIfRelevant(dateString, expandDay = false) {
 
       const monthlySearchInput = $("#monthlySearchInput");
       const currentSearchTerm = monthlySearchInput ? monthlySearchInput.value.trim() : "";
-      renderMonthlyDetails(selectedMonth, selectedYear, openDayKeys, true, currentSearchTerm, true);
+      let lastRenderedDay = dayHeaders[dayHeaders.length - 1]?.dataset.dayKey;
+      if (expandDay && (!lastRenderedDay || dateString < lastRenderedDay)) lastRenderedDay = dateString;
+      renderMonthlyDetails(selectedMonth, selectedYear, openDayKeys, true, currentSearchTerm, true, false, lastRenderedDay);
       // Since accordion expansion is now fully synchronous via maxHeight: "none",
       // the DOM has its full height immediately. We can restore scroll synchronously!
       monthlyViewModal.scrollTop = scrollPos;
@@ -1541,6 +1543,7 @@ function renderMonthTabs(year) {
   }, 10);
 }
 
+let monthlyHistoryObserver;
 function renderMonthlyDetails(
   month,
   year,
@@ -1548,8 +1551,11 @@ function renderMonthlyDetails(
   isUpdate = false,
   searchTerm = "",
   isSearchingOrJustCleared = false,
-  expandCategoryMatches = false
+  expandCategoryMatches = false,
+  renderedThroughDay
 ) {
+  monthlyHistoryObserver?.disconnect();
+  monthlyHistoryObserver = null;
   const container = $("#monthlyDetailsContainer");
   updateHistoryMonthAvailability();
 
@@ -1902,7 +1908,7 @@ function renderMonthlyDetails(
     listContainerElement.id = "monthlyTransactionsListContainer";
     listContainerElement.className = "max-h-[60vh] overflow-y-auto pr-2";
 
-    sortedDays.forEach((dayData) => {
+    function appendDay(dayData) {
       const note = notesByDay.get(dayData.dayKey);
       const dayGroup = document.createElement("div");
       dayGroup.className = "monthly-view-day-group";
@@ -2075,8 +2081,53 @@ function renderMonthlyDetails(
         dayHeader.click();
       };
       listContainerElement.appendChild(dayGroup);
-    });
+      return dayHeader;
+    }
     transactionListSection.appendChild(listContainerElement);
+    if (transactionsToDisplay.length <= 200 && sortedDays.length <= 31) {
+      sortedDays.forEach(appendDay);
+    } else {
+      const count = transactionsToDisplay.length;
+      if (count) title.textContent += ` · ${count.toLocaleString()}`;
+      let renderedDays = 0;
+      const resumeThrough = sortedDays.filter(day => day.dayKey >= renderedThroughDay).length;
+      const showMore = document.createElement("button");
+      showMore.type = "button";
+      showMore.className = "btn btn-secondary w-full";
+      showMore.textContent = "Show more days";
+      function appendBatch(focusNext = false) {
+        let rows = 0;
+        let firstHeader;
+        const minimumEnd = Math.max(renderedDays + 1, resumeThrough);
+        const maximumEnd = renderedDays + 14;
+        while (renderedDays < sortedDays.length &&
+               (renderedDays < minimumEnd || (renderedDays < maximumEnd && rows + sortedDays[renderedDays].transactions.length <= 200))) {
+          const day = sortedDays[renderedDays++];
+          rows += day.transactions.length;
+          const header = appendDay(day);
+          firstHeader ||= header;
+        }
+        if (focusNext) firstHeader?.focus();
+        if (renderedDays === sortedDays.length) {
+          monthlyHistoryObserver?.disconnect();
+          showMore.remove();
+        }
+      }
+      appendBatch();
+      if (renderedDays < sortedDays.length) {
+        transactionListSection.appendChild(showMore);
+        showMore.onclick = () => appendBatch(true);
+        if (typeof IntersectionObserver !== "undefined") {
+          monthlyHistoryObserver = new IntersectionObserver((entries, observer) => {
+            if (!showMore.isConnected || !entries.some(entry => entry.isIntersecting)) return;
+            observer.unobserve(showMore);
+            appendBatch(document.activeElement === showMore);
+            if (showMore.isConnected) observer.observe(showMore);
+          }, { root: $("#monthlyViewModal"), rootMargin: "0px 0px 180px 0px" });
+          monthlyHistoryObserver.observe(showMore);
+        }
+      }
+    }
   }
   contentGrid.appendChild(transactionListSection);
 

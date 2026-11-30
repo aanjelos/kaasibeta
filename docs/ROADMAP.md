@@ -161,6 +161,11 @@ Before release, smoke-test the final candidate on an installed phone, including 
 
 ## 🛠️ Technical Debt & Code Organization
 
+### Self-host Startup Libraries
+
+- Evaluate serving the pinned Chart.js and Supabase JavaScript client with Kaasi. Preserve startup order and test cold launch, offline launch, and cloud restore before reminders.
+- Include the bundled files in app-shell verification and document how to update their versions and licenses.
+
 ### 1. Safe Cross-device Data Merging (Deferred)
 - **Product decision**: Keep whole-copy sync, explicit replacement decisions and pause/import safeguards for now. Merging is deferred, not the next committed implementation.
 - **Status**: Future design work. Automatic whole-copy sync is implemented; both-changed copies still require manual review. Validate automatic sync across actual browsers/devices before expanding its scope.
