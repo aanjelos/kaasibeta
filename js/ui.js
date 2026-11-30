@@ -910,12 +910,24 @@ function openFormModal(title, formHtml, submitHandler) {
 
 let modalPointerDownTarget = null;
 let modalPointerUpTarget = null;
-window.addEventListener("pointerdown", event => { modalPointerDownTarget = event.target; modalPointerUpTarget = null; }, true);
-window.addEventListener("pointerup", event => { modalPointerUpTarget = event.target; }, true);
+function modalClickTarget(event) {
+  const target = event.target;
+  if (!target.matches?.("#settingsModal .settings-main") || !matchMedia("(min-width: 768px)").matches) return target;
+
+  const content = $("#settingsTabContent").getBoundingClientRect();
+  const buffer = Math.min(100, Math.max(24, (window.innerWidth - 1280) / 2 - 16));
+  if (event.clientX < content.left - buffer || event.clientX >= content.right + buffer) {
+    return $("#settingsModal");
+  }
+  return target;
+}
+
+window.addEventListener("pointerdown", event => { modalPointerDownTarget = modalClickTarget(event); modalPointerUpTarget = null; }, true);
+window.addEventListener("pointerup", event => { modalPointerUpTarget = modalClickTarget(event); }, true);
 window.addEventListener("pointercancel", () => { modalPointerDownTarget = null; modalPointerUpTarget = null; }, true);
 
 function isModalBackdropClick(event, modal) {
-  return event.target === modal && (event.detail === 0 ||
+  return modalClickTarget(event) === modal && (event.detail === 0 ||
     (modalPointerDownTarget === modal && modalPointerUpTarget === modal));
 }
 
