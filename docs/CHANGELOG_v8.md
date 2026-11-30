@@ -2,6 +2,10 @@
 
 Versioned features, bug fixes, and maintenance updates for Kaasi Beta, listed newest first. V8 development builds use `v7.<internal number>m` until the public V8 release. Earlier maintenance builds are in the [V7 changelog](v7%20Changelog/CHANGELOG_v7.md).
 
+## v7.593m
+
+- Place monthly dashboard tooltips below the hovered point, or above it when space is tight.
+
 ## v7.589m
 
 - Combine the empty chart and category list into one compact Category Distribution empty state.

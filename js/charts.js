@@ -475,6 +475,16 @@ function renderMonthlyOverviewChart() {
 
   const chartTitleEl = $("#dashboardChartTitle");
   const dailyView = dashboardChartState === "monthly";
+  const positioners = Chart.Tooltip?.positioners;
+  if (positioners && !positioners.kaasiMonth) {
+    positioners.kaasiMonth = function (items, eventPosition) {
+      const point = positioners.nearest.call(this, items, eventPosition);
+      if (!point) return false;
+      // Reserve room for the month title, both series, and the caret on first hover.
+      const below = this.chart.height - point.y >= Math.max(88, (this.height || 0) + 13);
+      return { ...point, xAlign: "center", yAlign: below ? "top" : "bottom" };
+    };
+  }
   document.querySelectorAll("[data-chart-view]").forEach(button => {
     button.setAttribute("aria-pressed", String(button.dataset.chartView === dashboardChartState));
   });
@@ -737,6 +747,8 @@ function renderMonthlyOverviewChart() {
             },
           },
           tooltip: {
+            position: !dailyView && positioners ? "kaasiMonth" : "average",
+            caretPadding: dailyView ? 2 : 8,
             backgroundColor: chartTooltipBg,
             titleColor: chartTooltipText,
             bodyColor: chartTooltipText,
