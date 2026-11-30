@@ -2,6 +2,10 @@
 
 Versioned features, bug fixes, and maintenance updates for Kaasi Beta, listed newest first. V8 development builds use `v7.<internal number>m` until the public V8 release. Earlier maintenance builds are in the [V7 changelog](v7%20Changelog/CHANGELOG_v7.md).
 
+## v7.578m
+
+- Add a compact, all-time Export for AI under Data & Backups with account names and descriptions, optional Daily Notes, and a filename distinct from backups.
+
 ## v7.577m
 
 - Dismiss the automatic local backup reminder without navigating browser history.

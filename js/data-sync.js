@@ -52,6 +52,93 @@ async function exportData() {
   }
 }
 
+function buildAiExport(snapshot, { includeNotes = false, exportedOn = getCurrentDateString() } = {}) {
+  const accountNames = new Map(snapshot.accounts.map(account => [account.id, account.name]));
+  const accountName = id => accountNames.get(id) ?? null;
+  const purchase = item => ({
+    date: item.date, description: item.description, amount: item.amount,
+    category: item.category ?? null, paid: item.paidOff ? item.amount : item.paidAmount || 0,
+    outstanding: item.paidOff ? 0 : roundToTwoDecimals(item.amount - (item.paidAmount || 0)),
+  });
+  const card = snapshot.creditCard || {};
+  const purchases = (card.transactions || []).map(purchase);
+  const outstanding = roundToTwoDecimals(purchases.reduce((sum, item) => sum + item.outstanding, 0));
+  const obligation = item => ({
+    description: item.why, person: item.who, originalAmount: item.originalAmount ?? item.amount,
+    remainingAmount: item.remainingAmount,
+  });
+  const revisions = [...(snapshot.budgetHistory || [])].sort((a, b) => a.id.localeCompare(b.id));
+
+  return {
+    format: "kaasi-finance-analysis", version: 1, currency: "LKR", exportedOn,
+    historyRange: "all-time",
+    notesIncluded: includeNotes,
+    interpretation: {
+      current: "Balances and obligations are current at export.",
+      history: "Only recorded activity is included. Transfers and repayments that were not logged as transactions have no separate recorded events.",
+      creditCard: "Card purchase paid and outstanding amounts are current. Avoid counting a logged credit card repayment as a second purchase.",
+      records: "Dates and descriptions describe entries and can repeat. Each array item is a separate entry.",
+    },
+    current: {
+      accounts: snapshot.accounts.map(({ name, balance }) => ({ name, balance })),
+      creditCard: { limit: card.limit || 0, outstanding, available: roundToTwoDecimals((card.limit || 0) - outstanding) },
+      debts: (snapshot.debts || []).map(item => ({ ...obligation(item), dueDate: item.dueDate })),
+      receivables: (snapshot.receivables || []).map(item => ({
+        ...obligation(item), date: item.dateGiven, source: item.type, account: accountName(item.sourceAccount),
+      })),
+      installments: (snapshot.installments || []).map(item => ({
+        description: item.description, startDate: item.startDate, originalAmount: item.originalFullAmount,
+        monthlyAmount: item.monthlyAmount, totalMonths: item.totalMonths, monthsLeft: item.monthsLeft,
+      })),
+      subscriptions: (snapshot.subscriptions || []).map(item => ({
+        name: item.name, amount: item.amount, frequency: item.frequency, nextDueDate: item.nextDueDate,
+        status: item.status, method: item.method, account: accountName(item.account), category: item.category,
+      })),
+    },
+    history: {
+      transactions: snapshot.transactions.map(item => ({
+        date: item.date, description: item.description, type: item.type, amount: item.amount,
+        account: accountName(item.account), category: item.category ?? null,
+        ...(item.type === "expense" && item.description?.startsWith("Credit Card Payment: ") ? { possibleCreditCardRepayment: true } : {}),
+      })),
+      cardPurchases: purchases,
+      budgetPlans: revisions.map(row => ({
+        effectiveMonth: row.id,
+        budgets: row.plans.map(plan => ({ name: plan.name, limit: plan.limit, categories: plan.categories.map(category => category.label) })),
+      })),
+      ...(includeNotes ? { dailyNotes: (snapshot.dailyNotes || []).map(note => ({ date: note.id, text: note.text })) } : {}),
+    },
+  };
+}
+
+async function downloadAiExport(event) {
+  event.preventDefault();
+  if (isAppLocked() || storageOperationPending) return;
+  const form = event.currentTarget;
+  const submit = form.querySelector('button[type="submit"]');
+  if (submit.disabled) return;
+  const includeNotes = !form.elements.includeNotes.disabled && form.elements.includeNotes.checked;
+  submit.disabled = true;
+  try {
+    const snapshot = await KaasiStorage.snapshot();
+    if (isAppLocked()) return;
+    const report = buildAiExport(snapshot, { includeNotes });
+    const blob = new Blob([JSON.stringify(report)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.download = `kaasi-ai-export-all-time-${report.exportedOn}.json`;
+    link.href = url;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    showNotification("AI export downloaded.", "success");
+  } catch (error) {
+    console.error("AI export failed:", error);
+    showNotification("Could not create the AI export.", "error");
+  } finally {
+    submit.disabled = false;
+  }
+}
+
 function importData(event) {
   if (isAppLocked()) return;
   const file = event.target.files[0];
@@ -74,6 +161,9 @@ function importData(event) {
         setTimeout(async () => {
           try {
             let importedData = JSON.parse(e.target.result);
+            if (importedData?.format === "kaasi-finance-analysis") {
+              throw new Error("This is an AI export. Choose a Kaasi backup file to restore your data.");
+            }
             if (importedData && typeof importedData === "object") {
               
 
