@@ -2,6 +2,10 @@
 
 Versioned features, bug fixes, and maintenance updates for Kaasi Beta, listed newest first. V8 development builds use `v7.<internal number>m` until the public V8 release. Earlier maintenance builds are in the [V7 changelog](v7%20Changelog/CHANGELOG_v7.md).
 
+## v7.587m
+
+- Remove Export for AI Assistants from Data & Backups. Standard JSON backup and restore remain available.
+
 ## v7.586m
 
 - Let desktop users close Settings by clicking beyond the content margins while keeping sidebar navigation and the toolbar interactive.

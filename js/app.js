@@ -544,7 +544,6 @@ function initializeUI(isRefresh = false) {
   // --- END NEW ---
 
   $("#exportDataBtn").onclick = exportData;
-  $("#aiExportForm").onsubmit = downloadAiExport;
   $("#importDataInput").onchange = importData;
   $("#initiateDeleteBtn").onclick = initiateDeleteAllData;
   $("#cancelDeleteBtn").onclick = cancelDeleteAllData;

@@ -7,33 +7,6 @@ const { webcrypto } = require('node:crypto');
 
 const root = path.resolve(__dirname, '..');
 
-test('AI exports keep full history and duplicates, omitting private metadata and notes by default', () => {
-  const { context } = runtime();
-  const expense = {
-    date: '2026-11-01', description: 'Groceries', amount: 2450, type: 'expense',
-    category: 'Groceries', account: 'private-account-id', id: 'private-transaction-id',
-  };
-  const snapshot = {
-    settings: { theme: 'dark' },
-    accounts: [{ id: 'private-account-id', name: 'Commercial', balance: 24349.50 }],
-    transactions: [expense, { ...expense, id: 'other-private-id' }, { ...expense, date: '2026-10-31' }],
-    dailyNotes: [{ id: '2026-11-01', text: 'Private note' }],
-    creditCard: { limit: 10000, transactions: [{ ...expense, date: '2026-10-31', paidAmount: 500 }] },
-  };
-  const options = { exportedOn: '2026-11-30' };
-  const report = context.buildAiExport(snapshot, options);
-  assert.equal(report.historyRange, 'all-time');
-  assert.equal(report.history.transactions.length, 3);
-  assert.equal(report.history.transactions[2].date, '2026-10-31');
-  assert.equal(report.history.transactions[0].account, 'Commercial');
-  assert.equal(report.history.cardPurchases.length, 1);
-  assert.equal(report.current.creditCard.outstanding, 1950);
-  assert.equal(report.history.dailyNotes, undefined);
-  assert.equal(report.transactions, undefined, 'restore requires transaction arrays at the root');
-  assert.doesNotMatch(JSON.stringify(report), /private-|Private note|"settings"/);
-  assert.equal(context.buildAiExport(snapshot, { ...options, includeNotes: true }).history.dailyNotes[0].text, 'Private note');
-});
-
 test('backup reminders use the newest valid local or synced export date',()=>{
   const r=runtime(),c=r.context;c.getCurrentDateString=()=> '2026-11-07';
   r.storage.set('lastSuccessfulBackupDate','2026-10-01');

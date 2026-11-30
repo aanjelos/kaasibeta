@@ -1775,21 +1775,6 @@ input[type="checkbox"].peer:focus-visible + div {
 input[type="date"] { color-scheme: dark; }
 [data-theme="light"] input[type="date"] { color-scheme: light; }
 
-#aiExportForm [hidden] { display: none; }
-#aiExportNotes { justify-content: flex-start; gap: .625rem; }
-.ai-export-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; }
-.ai-export-actions button { margin-inline-start: auto; }
-@media (max-width: 639px) {
-  .ai-export-actions label { flex-basis: 100%; }
-}
-.ai-export-sparkle {
-  position: relative;
-  width: 1.1rem;
-  margin-inline-end: .25rem;
-  text-align: start;
-  font: 1rem/1 Arial, sans-serif;
-}
-.ai-export-sparkle::after { content: "✦"; position: absolute; inset: 0 0 auto auto; font-size: .55rem; }
 .daily-note-editor,
 .daily-note-field {
   display: grid;

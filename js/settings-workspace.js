@@ -33,7 +33,7 @@ const SettingsWorkspace = (() => {
     document.getElementById("settingsAddBudgetHost").appendChild(document.getElementById("addBudgetForm").closest(".card"));
 
     const dataPanel = document.getElementById("settingsDataManagementPanel");
-    for (const id of ["storageSizeInfo", "cloudBackupLoggedOut", "exportDataBtn", "aiExportForm", "shortcutLocal", "settingsBackupReminderFreq", "initiateDeleteBtn"]) {
+    for (const id of ["storageSizeInfo", "cloudBackupLoggedOut", "exportDataBtn", "shortcutLocal", "settingsBackupReminderFreq", "initiateDeleteBtn"]) {
       dataPanel.appendChild(document.getElementById(id).closest(".card"));
     }
     const cloud = document.getElementById("cloudBackupLoggedIn");
@@ -139,13 +139,7 @@ const SettingsWorkspace = (() => {
     activeSettingsTab = section ? { button, panelId: selected } : null;
     if (selected === "settingsSubscriptionsPanel") borrowSubscriptions();
     else releaseSubscriptions();
-    if (selected === "settingsDataManagementPanel") {
-      refreshStorageProtection();
-      const noteOption = document.getElementById("aiExportNotes");
-      const checkbox = noteOption.querySelector("input");
-      noteOption.hidden = checkbox.disabled = !state.dailyNotes?.length;
-      if (checkbox.disabled) checkbox.checked = false;
-    }
+    if (selected === "settingsDataManagementPanel") refreshStorageProtection();
     if (selected === "settingsStatsPanel") KaasiStats.open();
     if (selected === "settingsMilestonesPanel" && typeof Milestones !== 'undefined') Milestones.render();
     if (selected === "settingsCashCounterPanel") openCashCounter();
