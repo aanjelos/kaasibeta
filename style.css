@@ -253,6 +253,7 @@
   --bg-secondary: #1e1e1e;
   --bg-tertiary: #2a2f37;
   --bg-quaternary: #374151;
+  --history-page-bg: var(--bg-secondary);
   --history-card-bg: #282d35;
   --classic-account-bg: #4b5563;
   --border-color: #39424e;

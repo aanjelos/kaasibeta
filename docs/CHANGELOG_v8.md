@@ -2,6 +2,10 @@
 
 Versioned features, bug fixes, and maintenance updates for Kaasi Beta, listed newest first. V8 development builds use `v7.<internal number>m` until the public V8 release. Earlier maintenance builds are in the [V7 changelog](v7%20Changelog/CHANGELOG_v7.md).
 
+## v7.582m
+
+- Restore the lighter charcoal backdrop on All Transactions and Credit Cards in Classic.
+
 ## v7.581m
 
 - Restore the earlier dark Kaasi look in Classic, with a deeper canvas and blue-gray balance tiles, list rows, and controls.
