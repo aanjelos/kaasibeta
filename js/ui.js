@@ -429,41 +429,20 @@ function applyAppearance() {
 }
 
 function setupAppearanceListeners() {
-  const themeDarkBtn = $("#themeDarkBtn");
-  const themeLightBtn = $("#themeLightBtn");
-  
-  if (themeDarkBtn && themeLightBtn) {
-    const updateThemeUI = () => {
-      const theme = getDeviceTheme();
-      themeDarkBtn.setAttribute("aria-pressed", String(theme === "dark"));
-      themeLightBtn.setAttribute("aria-pressed", String(theme === "light"));
-      if (theme === "dark") {
-        themeDarkBtn.classList.add("border-accent-primary");
-        themeDarkBtn.classList.remove("border-transparent");
-        themeLightBtn.classList.remove("border-accent-primary");
-        themeLightBtn.classList.add("border-transparent");
-      } else {
-        themeLightBtn.classList.add("border-accent-primary");
-        themeLightBtn.classList.remove("border-transparent");
-        themeDarkBtn.classList.remove("border-accent-primary");
-        themeDarkBtn.classList.add("border-transparent");
-      }
-    };
-    
-    themeDarkBtn.onclick = () => {
-      setDeviceTheme("dark");
+  const buttons = $$("#settingsAppearancePanel [data-device-theme]");
+  const updateThemeUI = () => {
+    const theme = getDeviceTheme();
+    buttons.forEach(button => button.setAttribute("aria-pressed", String(theme === button.dataset.deviceTheme)));
+  };
+
+  buttons.forEach(button => {
+    button.onclick = () => {
+      setDeviceTheme(button.dataset.deviceTheme);
       applyAppearance();
       updateThemeUI();
     };
-    
-    themeLightBtn.onclick = () => {
-      setDeviceTheme("light");
-      applyAppearance();
-      updateThemeUI();
-    };
-    
-    updateThemeUI();
-  }
+  });
+  updateThemeUI();
 }
 
 
