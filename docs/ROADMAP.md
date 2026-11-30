@@ -6,7 +6,9 @@ This document serves as a backlog for approved feature ideas, UI/UX improvements
 
 See the [V8 development changelog](CHANGELOG_v8.md) for completed Beta work and the [V7 changelog](v7%20Changelog/CHANGELOG_v7.md) for the previous development cycle. Continue Beta builds as `v7.<internal number>m` until the public V8 release. Keep production kaasiapp unchanged until a separate release is authorized.
 
-Before release, smoke-test upgrades, backup and restore, PIN recovery, offline launches, and cross-device sync. Check entry suggestion responsiveness with large transaction histories.
+Beta checks completed: upgrade from the shipped V7 build, local JSON backup and restore in both V7 and V8 formats, offline reload in Chrome mobile emulation, and entry suggestions with 12,000 transactions.
+
+Before release, smoke-test the final candidate on an installed phone, including the update, PIN recovery, offline launch and reconnect. Verify live sync and cloud restore on two devices with a disposable account. Verify the production package and app-shell hashes before requesting release approval.
 
 ---
 
@@ -45,7 +47,7 @@ Before release, smoke-test upgrades, backup and restore, PIN recovery, offline l
 
 ### Desktop and mobile composition
 
-- Give All Transactions and Credit Cards dedicated full-screen views within the dashboard, following the Settings workspace pattern. Use dashboard tabs to reach the views and display their transaction lists inline.
+- If dashboard tabs are explored, consider using them to reach the existing full-screen All Transactions and Credit Cards views.
 
 - **Desktop:** Explore a deliberate workspace with prominent transaction entry, scannable balances and clearer relationships between recent activity, budgets and upcoming obligations.
 - **Mobile:** Aim for an app-like web/PWA experience rather than merely stacking desktop cards. Explore dedicated screens and persistent bottom navigation for the main destinations, reducing unnecessary scrolling while retaining every existing piece of information and functionality.
@@ -84,7 +86,6 @@ Before release, smoke-test upgrades, backup and restore, PIN recovery, offline l
 - Keep the redesign in its own Git checkpoint and app-version round, separate from the completed accessibility fixes and v7 release work. The entire visual change must be independently reviewable and reversible without selectively reverting unrelated changes.
 - Verify desktop and mobile in both themes, including narrow phones and wide desktops. Check populated, empty, long-description and large-amount states, visibility preferences, chart behavior, keyboard/focus handling and reduced motion.
 - Test each workflow against the pre-redesign inventory in the browser, in addition to appropriate automated regression tests. Keep financial behavior unchanged and verify that presentation changes have not broken linked flows.
-- Before v7 itself, complete upgrade, local/cloud backup and restore, offline launch, PIN recovery and actual cross-device sync checks. Mocked browser previews do not substitute for live-device release validation.
 
 ---
 
@@ -114,15 +115,6 @@ Before release, smoke-test upgrades, backup and restore, PIN recovery, offline l
 
 ### 9. Reset Safety Net: Automatic Data Backup Prompt
 - **Concept**: Automatically trigger a JSON export download immediately before execution of the "Delete All Data" wipe, giving the user a recovery file in case they made a mistake.
-
-### 10. Coloured Category Icons
-- **Release target**: Defer until an update after the current v7 release. Prioritise release validation and remaining usability refinements first.
-- **Library decision**: Use Fluent Emoji Flat as the preferred coloured SVG library. Check coverage against all default categories and choose clear broader symbols where exact matches are unavailable. Keep one consistent library rather than mixing it with Fluent UI Colour; confirm the appearance in real transaction rows before implementation.
-- **Sequence**: Implement after the mobile module/modal refinement round and the Settings workspace redesign. Review a small mobile/desktop visual preview before applying icons throughout the app. Web only for now.
-- **Appearance**: Use a consistent library of coloured SVG icons directly before transaction descriptions on the existing row background. No tile, frame, separate background or category colour picker. Keep transaction amount colours and chart sector colours unchanged; check light/dark theme contrast and narrow-screen text space.
-- **Management**: Give default categories preset icons. Offer a searchable icon picker for custom categories and changing existing icons in Settings; show presets during setup without requiring an extra selection step.
-- **Storage**: Store a category-name-to-icon-ID mapping alongside category settings. Transactions retain their existing category field without per-transaction icon IDs. Bundle selected SVG assets locally; include only the small mapping in local/cloud JSON backups. Older backups use defaults. Renames retain icon assignments; hiding retains them; deletion follows existing transaction reassignment behaviour with an appropriate fallback.
-- **Display**: Apply icons to Recent Transactions and monthly transaction lists, and show the assigned icon with the category name and amount in the selected chart sector's information display.
 
 ### 11. Recent Activity Section
 - **Concept**: A dedicated module or dashboard section to view the most recent actions taken in the app, such as recently added, edited, or deleted transactions, as well as transfers.
@@ -156,14 +148,6 @@ Before release, smoke-test upgrades, backup and restore, PIN recovery, offline l
 ---
 
 ## ✨ UI / UX Polish
-
-### Cloud Sync Comparison and Replacement Clarity
-
-- **Requested 2026-11-22:** Simplify the account-choice comparison and the regular sync-conflict review. Keep their distinct reasons for opening and use consistent labels for the two copies and the replacement actions.
-- Explain the decision before showing details. Use “This device” and “Cloud backup,” show the signed-in account where relevant, and summarize differences as “Only on this device,” “Only in your cloud backup,” and “Different in both.” Show the detailed comparison on demand and keep the summary readable on phones.
-- Use neutral choices for two existing copies. Preview the direction and what would be lost before confirming. For example, choosing the device copy leads to “Replace cloud backup,” while choosing the cloud copy leads to “Replace data on this device.” Offer “Download a backup” of the copy being replaced and a visible “Decide later” option.
-- Preserve explicit account association and replacement confirmation, PIN and activity guards, revision and cloud timestamp checks, and existing sync behavior. Handle an empty cloud account as a first upload. Keep account-mismatch sign-out available. This is a UX review item and does not authorize Supabase changes or data merging.
-- Prototype with synthetic data and test on desktop and mobile. Check whether someone can explain which copy will be kept, which is replaced, and how to back out or keep both copies as separate backups before they confirm.
 
 ### 2. Segmented Control Buttons for Transaction Type
 - **Concept**: Replace the standard `<select>` dropdown for Transaction Type (`Income` | `Expense` | `Transfer`) in the Add/Edit modal with prominent segmented toggle buttons for faster, one-tap selection.
@@ -229,5 +213,6 @@ Before release, smoke-test upgrades, backup and restore, PIN recovery, offline l
 - **Key Points**: Discuss how dropping Rs. 1,500 on food delivery or iced coffee every day seemingly hurts a little, but adds up to Rs. 45,000+ a month. Show the math and how tracking it stops the bleed. Needs further discussion on the exact angle to ensure it resonates well without sounding preachy.
 
 ### 8. Is the 50/30/20 Rule Realistic in Sri Lanka?
+- **Status**: Drafted in the public-site repo as “Does the 50/30/20 Budgeting Rule Work in Sri Lanka?” Publication is pending.
 - **Concept**: Break down the famous budgeting rule (50% Needs, 30% Wants, 20% Savings) against the reality of the Sri Lankan economy.
 - **Key Points**: Discuss how inflation and the high cost of living make allocating only 50% on "Needs" nearly impossible for many Sri Lankans given low relative incomes. Discuss how to practically adapt the rule (e.g., 60/20/20 or 70/10/20) to survive the current economic climate while still building a safety net.
