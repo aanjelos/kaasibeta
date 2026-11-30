@@ -1409,7 +1409,7 @@ function renderDailyNote(note) {
   const actions = document.createElement("div");
   actions.className = "edit-btn-container daily-note-actions";
   actions.innerHTML = `
-    <button type="button" class="note-row-action text-xs accent-text hover:text-accent-hover focus:outline-none" aria-label="Edit Daily Note" data-tooltip="Edit"><i class="fas fa-edit" aria-hidden="true"></i></button>
+    <button type="button" class="note-row-action record-edit-action text-xs" aria-label="Edit Daily Note" data-tooltip="Edit"><i class="fas fa-edit" aria-hidden="true"></i></button>
     <button type="button" class="note-row-action text-xs text-gray-500 hover:text-expense focus:outline-none ml-2" aria-label="Delete Daily Note" data-tooltip="Delete"><i class="fas fa-times" aria-hidden="true"></i></button>`;
   actions.firstElementChild.onclick = () => openDailyNoteEditor(note.id);
   actions.lastElementChild.onclick = () => confirmDailyNoteDeletion(note);

@@ -2,6 +2,10 @@
 
 Versioned features, bug fixes, and maintenance updates for Kaasi Beta, listed newest first. V8 development builds use `v7.<internal number>m` until the public V8 release. Earlier maintenance builds are in the [V7 changelog](v7%20Changelog/CHANGELOG_v7.md).
 
+## v7.585m
+
+- Align Daily Notes with date headers, wrap long notes earlier on desktop, and match transaction action styling.
+
 ## v7.584m
 
 - Improve Dark-mode primary button contrast with charcoal labels and icons and a lighter orange hover.
