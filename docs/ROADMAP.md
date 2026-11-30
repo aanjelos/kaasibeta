@@ -113,8 +113,9 @@ Before release, smoke-test the final candidate on an installed phone, including 
 ### 8. Dedicated Account Transfers Audit Log
 - **Concept**: A "Transfers Log" sub-tab or filter toggle to group matching debit/credit pairs, making it simple to audit internal capital movements between cash and bank accounts.
 
-### 9. Reset Safety Net: Automatic Data Backup Prompt
-- **Concept**: Automatically trigger a JSON export download immediately before execution of the "Delete All Data" wipe, giving the user a recovery file in case they made a mistake.
+### 9. Reset Safety Net and Accessible Confirmation
+- **Deferred**: Keep a deliberate confirmation step after the first Delete All Data click. Explore a hold-to-confirm control with an equivalent keyboard and assistive-technology path, so users can cancel before the wipe begins.
+- **Recovery**: Explore downloading a JSON backup before deletion. Review the full flow before implementing it.
 
 ### 11. Recent Activity Section
 - **Concept**: A dedicated module or dashboard section to view the most recent actions taken in the app, such as recently added, edited, or deleted transactions, as well as transfers.

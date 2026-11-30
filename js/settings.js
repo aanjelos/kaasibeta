@@ -1000,12 +1000,6 @@ function setupSettingsTabs() {
   SettingsWorkspace.setup();
 }
 
-function switchSettingsTab(clickedButton, targetPanelId) {
-  SettingsWorkspace.navigate(targetPanelId);
-}
-
-
-
 // --- CATEGORY BUDGETS SETTINGS LOGIC ---
 
 function buildBudgetCategoryCheckboxes(containerId, selectedCategories = [], currentBudgetId = null) {

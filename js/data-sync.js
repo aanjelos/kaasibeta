@@ -354,10 +354,6 @@ async function backupToSupabase() {
   return syncCloudData();
 }
 
-async function executeBackupToSupabase() {
-  return syncCloudData();
-}
-
 async function restoreFromSupabase(force = false, isFromDashboard = false) {
   return syncCloudData();
 }

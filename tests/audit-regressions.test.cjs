@@ -504,7 +504,7 @@ test('storage protection refreshes after revocation on focus, visibility, Data t
   granted=true;
   for(const fn of r.documentEvents.get('visibilitychange'))fn();await new Promise(setImmediate);
   assert.equal(r.element('#requestPersistenceBtn').disabled,true);
-  granted=false;c.switchSettingsTab(new Element(),'settingsDataManagementPanel');await new Promise(setImmediate);
+  granted=false;r.run('SettingsWorkspace.navigate("settingsDataManagementPanel")');await new Promise(setImmediate);
   assert.equal(r.element('#requestPersistenceBtn').disabled,false);
   granted=true;c.openSettingsModal();await new Promise(setImmediate);
   assert.equal(r.element('#requestPersistenceBtn').textContent,'Protection Enabled');
@@ -961,10 +961,10 @@ function delayedBackup(r) {
 }
 
 test('editing during upload leaves the uploaded snapshot fixed and new local edits pending, even inside two seconds', async () => {
-  const r=runtime();const cloud=delayedBackup(r);const pending=r.context.executeBackupToSupabase();
+  const r=runtime();const cloud=delayedBackup(r);const pending=r.context.syncCloudData();
   await cloud.ready();
   const uploaded=JSON.stringify(cloud.payload.data);
-  await r.context.executeBackupToSupabase();assert.equal(cloud.uploads,1);
+  await r.context.syncCloudData();assert.equal(cloud.uploads,1);
   await r.run('state.accounts[0].balance=990;saveData();');
   const editTime=r.storage.get('lastLocalDataModification');
   assert.equal(JSON.stringify(cloud.payload.data),uploaded);
@@ -982,16 +982,16 @@ test('editing during upload leaves the uploaded snapshot fixed and new local edi
 });
 
 test('unchanged upload marks only its snapshot synced; failed uploads preserve sync metadata and allow retry', async () => {
-  const r=runtime();const cloud=delayedBackup(r);const pending=r.context.executeBackupToSupabase();
+  const r=runtime();const cloud=delayedBackup(r);const pending=r.context.syncCloudData();
   await cloud.ready();
   cloud.complete();await pending;
   assert.equal(r.context.currentCloudSyncStatus,'synced');assert.equal(r.context.cloudBackupInProgress,false);
   const hash=r.storage.get('kaasi_synced_state_hash');
   await r.run('state.accounts[0].balance=950;saveData();');
-  const retry=r.context.executeBackupToSupabase();await cloud.ready(2);cloud.complete({message:'Simulated network failure'});await retry;
+  const retry=r.context.syncCloudData();await cloud.ready(2);cloud.complete({message:'Simulated network failure'});await retry;
   assert.equal(r.storage.get('kaasi_synced_state_hash'),hash);assert.equal(r.context.cloudBackupInProgress,false);
   assert.ok(r.notices.some(([msg])=>msg.includes('Sync stopped')));
-  const successfulRetry=r.context.executeBackupToSupabase();await cloud.ready(3);cloud.complete();await successfulRetry;
+  const successfulRetry=r.context.syncCloudData();await cloud.ready(3);cloud.complete();await successfulRetry;
   assert.equal(r.context.currentCloudSyncStatus,'synced');
   assert.equal(r.storage.get('kaasi_synced_state_hash'),r.context.generateDataHash(r.run('JSON.stringify(state)')));
 });
