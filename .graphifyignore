@@ -7,6 +7,7 @@ recovery_codes.md
 credentials*
 secrets*
 docs/data/
+Unnecessary Files/
 
 # Development metadata, dependencies and the separate Android project.
 .git/

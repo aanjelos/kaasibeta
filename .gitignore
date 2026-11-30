@@ -2,6 +2,7 @@ tailwind/tailwindcss.exe
 node_modules/ 
 recovery_codes.md
 docs/data/
+/Unnecessary Files/
 
 # Graphify: retain portable graph outputs; keep caches and machine paths local.
 graphify-out/cache/
