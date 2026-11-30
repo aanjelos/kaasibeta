@@ -1,4 +1,4 @@
-const BUILD = "v7.582m";
+const BUILD = "v7.583m";
 const CACHE_NAME = `kaasi-cache-${BUILD}`;
 const NAV_CACHE = 'kaasi-shell-navigation';
 const pendingShells = new Map();

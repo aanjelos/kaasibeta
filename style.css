@@ -263,6 +263,30 @@
   --overview-line-grid: #39424e;
 }
 
+/* Evergreen is a device-selected palette. */
+[data-theme="evergreen"] {
+  color-scheme: dark;
+  --bg-primary: #171f1c;
+  --bg-secondary: #222c27;
+  --bg-tertiary: #2a3730;
+  --bg-quaternary: #334239;
+  --history-page-bg: #1b2520;
+  --text-primary: #f1eee4;
+  --text-secondary: #c2ccc3;
+  --text-placeholder: #a3b1a8;
+  --text-on-accent: #201409;
+  --border-color: #3d4b42;
+  --border-light: #5c6c61;
+  --button-secondary-hover-bg: #3c4d43;
+  --button-secondary-hover-border: #687b70;
+  --chart-tick-color: var(--text-secondary);
+  --chart-legend-color: var(--text-primary);
+  --chart-grid-color: var(--border-color);
+  --overview-line-grid: var(--border-color);
+  --chart-tooltip-bg: #121a16;
+  --chart-tooltip-text: var(--text-primary);
+}
+
 /* Map legacy utilities to the active palette on surfaces with ink text. */
 [data-theme="light"] input::placeholder,
 [data-theme="light"] textarea::placeholder {
@@ -2986,6 +3010,7 @@ button[data-record-action]:focus-visible, #dismissBudgetTipBtn:focus-visible, #t
   color: var(--text-primary);
 }
 [data-theme="light"] #dashboardTopCardsContainer > #totalPotentialCard { background-color: #f5e9d8; }
+[data-theme="evergreen"] #dashboardTopCardsContainer > #totalPotentialCard { background-color: var(--bg-tertiary); }
 [data-theme="classic"] #dashboardTopCardsContainer > div:first-child,
 [data-theme="classic"] #dashboardTopCardsContainer > #totalPotentialCard { background-color: var(--bg-quaternary); }
 [data-theme="classic"] #accountCardsContainer > div { background-color: var(--classic-account-bg); }
