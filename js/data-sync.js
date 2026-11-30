@@ -126,7 +126,7 @@ async function downloadAiExport(event) {
     const blob = new Blob([JSON.stringify(report)], { type: "application/json" });
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
-    link.download = `kaasi-ai-export-all-time-${report.exportedOn}.json`;
+    link.download = `kaasi-ai-export-${report.exportedOn}.json`;
     link.href = url;
     link.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
