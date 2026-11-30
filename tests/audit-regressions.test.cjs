@@ -259,11 +259,15 @@ test('opening a phone dialog focuses its container while desktop forms retain fi
 
 test('dialog tab controls exclude disabled, hidden and negative-tabindex elements', () => {
   const r=runtime(),modal=new Element();
-  const controls=Array.from({length:4},()=>new Element());
+  const controls=Array.from({length:7},()=>new Element());
   controls.forEach(el=>{el.tabIndex=0;el.closest=()=>null;});
   controls[1].disabled=true;controls[2].tabIndex=-1;controls[3].closest=()=>({});
+  // A responsive utility can override .hidden at the current viewport width.
+  controls[4].closest=selector=>selector.split(', ').includes('.hidden') ? {} : null;
+  controls[5].getClientRects=()=>[];
+  r.context.getComputedStyle=el=>({visibility:el===controls[6]?'hidden':'visible'});
   modal.querySelectorAll=()=>controls;
-  assert.deepEqual([...r.context.visibleModalControls(modal)],[controls[0]]);
+  assert.deepEqual([...r.context.visibleModalControls(modal)],[controls[0],controls[4]]);
 });
 
 test('all application scripts parse', () => {

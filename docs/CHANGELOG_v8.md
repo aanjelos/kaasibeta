@@ -2,6 +2,11 @@
 
 Versioned features, bug fixes, and maintenance updates for Kaasi Beta, listed newest first. V8 development builds use `v7.<internal number>m` until the public V8 release. Earlier maintenance builds are in the [V7 changelog](v7%20Changelog/CHANGELOG_v7.md).
 
+## v7.588m
+
+- Keep keyboard Tab navigation moving through visible responsive actions in All Transactions and Credit Cards.
+- Widen the desktop click-safe margins around All Transactions, Credit Cards and Settings.
+
 ## v7.586m
 
 - Let desktop users close Settings by clicking beyond the content margins while keeping sidebar navigation and the toolbar interactive.

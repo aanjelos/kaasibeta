@@ -670,7 +670,9 @@ const modalFocusOrigins = new Map();
 const mobileModalFocus = () => window.matchMedia('(max-width: 760px), (pointer: coarse)').matches;
 function visibleModalControls(modal) {
   return [...modal.querySelectorAll('button, a[href], input:not([type="hidden"]), select, textarea, summary, [tabindex]')].filter(el => {
-    if(el.disabled || el.tabIndex<0 || !el.getClientRects?.().length || el.closest('[hidden], .hidden, [inert]'))return false;
+    if(el.disabled || el.tabIndex<0 || !el.getClientRects?.().length || el.closest('[hidden], [inert]'))return false;
+    const { visibility } = getComputedStyle(el);
+    if (visibility === 'hidden' || visibility === 'collapse') return false;
     for(let parent=el.parentElement;parent&&parent!==modal;parent=parent.parentElement)if(parent.style.maxHeight==='0px')return false;
     return true;
   });
@@ -915,7 +917,8 @@ function modalClickTarget(event) {
   if (!target.matches?.("#settingsModal .settings-main") || !matchMedia("(min-width: 768px)").matches) return target;
 
   const content = $("#settingsTabContent").getBoundingClientRect();
-  const buffer = Math.min(100, Math.max(24, (window.innerWidth - 1280) / 2 - 16));
+  // Match the desktop gutter used by the history pages.
+  const buffer = Math.min(120, Math.max(32, (window.innerWidth - 1280) / 2 - 8));
   if (event.clientX < content.left - buffer || event.clientX >= content.right + buffer) {
     return $("#settingsModal");
   }
