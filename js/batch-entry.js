@@ -74,12 +74,12 @@ async function saveTransactionBatch(entries) {
     const row = document.createElement("tr");
     row.dataset.id = generateId();
     row.innerHTML = `
-      <td><input type="text" name="description" autocomplete="off" spellcheck="false" autocorrect="off" autocapitalize="none" placeholder="Enter description" required></td>
-      <td><input name="amount" type="number" inputmode="decimal" placeholder="0.00" min="0.01" step="0.01" max="90071992547409.91" required></td>
       <td><select name="type"><option value="expense">Expense</option><option value="income">Income</option></select></td>
-      <td><input type="date" name="date" required></td>
+      <td><input name="amount" type="number" inputmode="decimal" placeholder="0.00" min="0.01" step="0.01" max="90071992547409.91" required></td>
       <td><select name="account" required></select></td>
+      <td><input type="text" name="description" autocomplete="off" spellcheck="false" autocorrect="off" autocapitalize="none" placeholder="Enter description" required></td>
       <td><select name="category" required></select><span class="batch-not-applicable" hidden>—</span></td>
+      <td><input type="date" name="date" required></td>
       <td><button type="button" data-batch-remove>×</button></td>`;
     const field = name => row.querySelector(`[name="${name}"]`);
     for (const name of ["account", "category"]) {
@@ -103,7 +103,7 @@ async function saveTransactionBatch(entries) {
     updateCategory();
     rows.append(row);
     numberRows();
-    field("description").focus();
+    field("amount").focus();
   }
 
   function numberRows() {
@@ -131,12 +131,14 @@ async function saveTransactionBatch(entries) {
       return;
     }
     error.textContent = "";
-    reviewedEntries = Array.from(rows.children, row => {
+    // Dates sort first in history. Give rows an increasing tie-breaker for the same date.
+    const firstTimestamp = Date.now() - rows.children.length + 1;
+    reviewedEntries = Array.from(rows.children, (row, index) => {
       const value = name => row.querySelector(`[name="${name}"]`).value;
       const type = value("type");
       return { id: row.dataset.id, type, date: value("date"), description: value("description").trim(),
         account: value("account"), category: type === "expense" ? value("category") : null,
-        amount: roundToTwoDecimals(Number(value("amount"))), timestamp: Date.now() };
+        amount: roundToTwoDecimals(Number(value("amount"))), timestamp: firstTimestamp + index };
     });
     const totals = { expense: 0, income: 0 };
     const list = document.createElement("ol");
@@ -162,7 +164,7 @@ async function saveTransactionBatch(entries) {
     back.type = "button";
     back.className = "btn btn-secondary";
     back.textContent = "Edit entries";
-    back.onclick = () => { editing(); rows.querySelector('[name="description"]').focus(); };
+    back.onclick = () => { editing(); rows.querySelector('[name="amount"]').focus(); };
     review.replaceChildren(summary, list, back);
     sheet.hidden = add.hidden = true;
     review.hidden = false;

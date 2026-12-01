@@ -2,6 +2,10 @@
 
 Versioned features, bug fixes, and maintenance updates for Kaasi Beta, listed newest first. V8 development builds use `v7.<internal number>m` until the public V8 release. Earlier maintenance builds are in the [V7 changelog](v7%20Changelog/CHANGELOG_v7.md).
 
+## v7.600m
+
+- Match the Batch Entry column order to Add Entry and keep the first same-date batch row older in transaction history.
+
 ## v7.599m
 
 - Delay shared hover tooltips by 350 ms, show them on keyboard focus, and keep action buttons direct on touch screens.
