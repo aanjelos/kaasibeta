@@ -144,7 +144,12 @@ const Onboarding = (() => {
   }
   function tutorialMarkup() {
     const item = lessons[lesson];
-    if (lesson < 0) return header('Would you like a quick tour?', 'A few short examples to help you find your way. Nothing in the tour is saved.',0,lessons.length+1) + `<div class="onboard-tour-choice">${choice('play-circle','Show Me Around','A short guided tour with safe practice examples.','tour-start',true)}${choice('forward','I’ll Explore Myself','Open the dashboard now. You can replay this later in About & Support.','tour-close')}</div>`;
+    if (lesson < 0) {
+      const sandboxChoice = tutorialFromSetup && !pendingCloudSetup && typeof QuickTourSandbox !== 'undefined' && QuickTourSandbox.open
+        ? choice('compass','Start Quick Tour','Look around with sample data. The balances and settings you just saved stay as they are.','tour-sandbox',true)
+        : '';
+      return header('Would you like a tour?', 'A few short examples to help you find your way. Nothing in the tour is saved.',0,lessons.length+1) + `<div class="onboard-tour-choice">${sandboxChoice}${choice('play-circle','Show Me Around','A short guided tour with safe practice examples.','tour-start',!sandboxChoice)}${choice('forward','I’ll Explore Myself','Open the dashboard now. You can replay this later in About & Support.','tour-close')}</div>`;
+    }
     const demoMonths = Array.from({length:3},(_,index)=>{ const date=new Date(); date.setDate(1); date.setMonth(date.getMonth()-index); return date.toLocaleString('en-US',{month:'long'}); });
     const accounts=state.accounts.filter(a=>!a.hidden);
     const amountField=`<label class="onboard-field"><span>Amount (LKR)</span><div class="onboard-amount"><input id="onboardCalc" class="calc-amount" inputmode="decimal" placeholder="e.g. 250.00"><button type="button" class="calc-toggle-btn" tabindex="-1" aria-label="Show calculator"><i class="fas fa-calculator"></i></button></div></label>`;
@@ -225,6 +230,15 @@ const Onboarding = (() => {
     else if (action === 'file') $o('setupImportInput').click();
     else if (action === 'signin') { appPreferences.setItem('onboardingCloudRestoreIntent','true'); signInWithGoogle(); }
     else if (action === 'cloud') manualCloudTransfer('cloud',{initialRestore:true});
+    else if (action === 'tour-sandbox') {
+      if (history.state?.modalId === 'initialSetupModal') {
+        window.addEventListener('popstate', () => setTimeout(QuickTourSandbox.open, 0), { once: true });
+        closeTour(false);
+      } else {
+        closeTour(false);
+        QuickTourSandbox.open();
+      }
+    }
     else if (action === 'tour-start') {lesson=0;renderTutorial();}
     else if (action === 'tour-close') closeTour(false);
     else if (action === 'tour-next') {if(lesson===lessons.length-1)closeTour(true);else {lesson++;renderTutorial();}}

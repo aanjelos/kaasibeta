@@ -1,5 +1,11 @@
 /* An explainer over the live interface. Only the tour controls accept input. */
 const QuickTour = (() => {
+  if (!document.documentElement.hasAttribute('data-quick-tour-demo')) {
+    return { exit: () => QuickTourSandbox.exit() };
+  }
+
+  const parentOrigin = new URL(document.baseURI).origin;
+  const signal = command => window.parent.postMessage(`kaasi-quick-tour-${command}`, parentOrigin);
   const byId = id => document.getElementById(id);
   const dialog = byId("quickTour");
   const panel = byId("quickTourPanel");
@@ -12,17 +18,20 @@ const QuickTour = (() => {
 
   const guide = [
     {
-      target: '#transactionType',
+      target: '#addTransactionCard',
+      section: true,
       title: 'Start with Add Entry',
-      description: 'Choose Expense, Income, Transfer or Daily Note. For an expense, enter the amount, account, description and category, then check the date before saving. This tour won’t add any records.',
+      description: 'This tour uses sample data. Your records are safe. In Add Entry, choose Expense, Income, Transfer or Daily Note. For an expense, enter the amount, account, description, category and date.',
     },
     {
-      target: '#totalBalance',
+      target: '#balanceOverviewCard',
+      section: true,
       title: 'See what’s available',
       description: 'Total Available adds up your cash and account balances. If someone owes you cash, Total Potential also shows what you’d have once they pay you back.',
     },
     {
-      target: '#monthlyViewBtn',
+      target: '#recentTransactionsCard',
+      section: true,
       title: 'Find earlier entries',
       description: 'Recent Transactions shows your latest activity. Open All Transactions to look back by month and find entries and Daily Notes.',
     },
@@ -30,22 +39,25 @@ const QuickTour = (() => {
       target: '.monthly-search-controls',
       view: historyModal,
       title: 'Search and filter your history',
-      description: 'Search by description or amount. Open Filters to narrow results by date, type, category or amount. Tap a category name under the donut to see just those expenses.',
+      description: 'The sample search for Groceries shows a matching entry below. Search by description or amount, or use Filters to narrow the list by date, type, category or amount.',
     },
     {
-      target: '#ccHistoryBtn',
+      target: '#creditCardDashboardSection',
+      section: true,
       optional: true,
       title: 'Track credit card purchases',
       description: 'Record purchases under Add CC Transaction. View & Pay shows which purchases are unpaid or settled and lets you record a payment.',
     },
     {
-      target: '#debtsInstallmentsTitle',
+      target: '#debtsInstallmentsCard',
+      section: true,
       optional: true,
       title: 'Keep track of what’s due',
       description: 'Track money you owe, money owed to you, regular subscriptions and installment plans here. Upcoming Payments shows reminders when a payment is approaching.',
     },
     {
-      target: '.dashboard-chart-header',
+      target: '.card:has(> .dashboard-chart-header)',
+      section: true,
       title: 'See how spending changes',
       description: 'Use the chart switch to compare monthly income and expenses over the past year or check spending by day this month.',
     },
@@ -58,10 +70,11 @@ const QuickTour = (() => {
 
   let steps = [];
   let step = 0;
-  let starting = false;
   let showingHistory = false;
-  let origin = null;
   let frame = 0;
+  let dock = '';
+  let touchY = null;
+  const gap = 12;
 
   function visibleTarget(selector) {
     return [...document.querySelectorAll(selector)].find(element =>
@@ -72,11 +85,12 @@ const QuickTour = (() => {
   function placePanel() {
     const stage = dialog.getBoundingClientRect();
     const target = visibleTarget(steps[step].target)?.getBoundingClientRect();
-    const gap = 12;
     const [panelWidth, panelHeight] = [panel.offsetWidth, panel.offsetHeight];
     const clamp = (value, min, max) => Math.max(min, Math.min(value, max));
     const centerX = (stage.width - panelWidth) / 2;
     const centerY = (stage.height - panelHeight) / 2;
+    const visibleTop = dock === 'top' ? gap * 2 + panelHeight : 3;
+    const visibleBottom = dock === 'bottom' ? stage.height - panelHeight - gap * 2 : stage.height - 3;
     let left = centerX;
     let top = centerY;
     let highlight = false;
@@ -84,13 +98,17 @@ const QuickTour = (() => {
     if (target) {
       const x1 = clamp(target.left - stage.left - 5, 3, stage.width - 3);
       const x2 = clamp(target.right - stage.left + 5, 3, stage.width - 3);
-      const y1 = clamp(target.top - stage.top - 5, 3, stage.height - 3);
-      const y2 = clamp(target.bottom - stage.top + 5, 3, stage.height - 3);
+      const y1 = clamp(target.top - stage.top - 5, visibleTop, visibleBottom);
+      const y2 = clamp(target.bottom - stage.top + 5, visibleTop, visibleBottom);
 
       if (x2 > x1 && y2 > y1) {
         const centeredX = (x1 + x2 - panelWidth) / 2;
         const centeredY = (y1 + y2 - panelHeight) / 2;
-        if (stage.width - x2 >= panelWidth + gap * 2) {
+        if (dock === 'top') {
+          top = gap;
+        } else if (dock === 'bottom') {
+          top = stage.height - panelHeight - gap;
+        } else if (stage.width - x2 >= panelWidth + gap * 2) {
           left = x2 + gap;
           top = centeredY;
         } else if (x1 >= panelWidth + gap * 2) {
@@ -103,7 +121,9 @@ const QuickTour = (() => {
           left = centeredX;
           top = y1 - panelHeight - gap;
         }
-        highlight = left + panelWidth <= x1 || left >= x2 || top + panelHeight <= y1 || top >= y2;
+        highlight = y2 > y1 && (
+          left + panelWidth <= x1 || left >= x2 || top + panelHeight <= y1 || top >= y2
+        );
         if (highlight) {
           Object.assign(spotlight.style, {
             left: `${x1}px`, top: `${y1}px`,
@@ -114,9 +134,12 @@ const QuickTour = (() => {
     }
 
     spotlight.hidden = !highlight;
+    spotlight.classList.toggle('continues-above', highlight && target.top - stage.top - 5 < visibleTop);
+    spotlight.classList.toggle('continues-below', highlight && target.bottom - stage.top + 5 > visibleBottom);
     dialog.classList.toggle('has-spotlight', highlight);
     panel.style.left = `${clamp(left, gap, stage.width - panelWidth - gap)}px`;
     panel.style.top = `${clamp(top, gap, stage.height - panelHeight - gap)}px`;
+
   }
 
   function schedulePlacement() {
@@ -131,20 +154,54 @@ const QuickTour = (() => {
     if (!dialog.open) return;
     const lesson = steps[step];
     const target = visibleTarget(lesson.target);
+    dock = '';
     if (target) {
       target.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' });
       const stage = dialog.getBoundingClientRect();
       const rect = target.getBoundingClientRect();
-      // On short phone screens, make room for the caption beneath the spotlight.
-      const requiredSpace = panel.offsetHeight + 32;
-      const shortage = requiredSpace - (stage.bottom - rect.bottom);
-      const above = rect.top - stage.top;
-      if (stage.width < 600 && shortage > 0 && above < requiredSpace && above - shortage >= 12) {
-        const scrollContainer = lesson.view ? byId(lesson.view) : window;
-        scrollContainer.scrollBy({ top: shortage, behavior: 'instant' });
+      const requiredSpace = panel.offsetHeight + gap * 2 + 8;
+      const sideSpace = Math.max(rect.left - stage.left, stage.right - rect.right);
+      const scrollContainer = lesson.view ? byId(lesson.view) : window;
+      if (sideSpace < panel.offsetWidth + gap * 2 + 5) {
+        // Give the caption room beneath the target when the page can scroll further.
+        const shortage = requiredSpace - (stage.bottom - rect.bottom);
+        const above = rect.top - stage.top;
+        if (shortage > 0 && above < requiredSpace && above - shortage >= gap) {
+          scrollContainer.scrollBy({ top: shortage, behavior: 'instant' });
+        }
+        const positioned = target.getBoundingClientRect();
+        if (lesson.section && positioned.top - stage.top < requiredSpace &&
+            stage.bottom - positioned.bottom < requiredSpace) {
+          target.scrollIntoView({ block: 'start', inline: 'nearest', behavior: 'instant' });
+          scrollContainer.scrollBy({ top: -gap, behavior: 'instant' });
+          const section = target.getBoundingClientRect();
+          const sectionTop = section.top - stage.top;
+          const sectionBottom = section.bottom - stage.top;
+          const spaceAboveCaption = Math.min(sectionBottom, stage.height - requiredSpace) - Math.max(0, sectionTop);
+          const spaceBelowCaption = Math.min(sectionBottom, stage.height) - Math.max(requiredSpace, sectionTop);
+          // Prefer showing the start of the section unless the top caption reveals substantially more.
+          dock = spaceBelowCaption > spaceAboveCaption + gap * 3 ? 'top' : 'bottom';
+        }
       }
     }
     schedulePlacement();
+  }
+
+  function scrollSection(delta) {
+    const lesson = steps[step];
+    if (!lesson.section) return false;
+    const rect = visibleTarget(lesson.target)?.getBoundingClientRect();
+    if (!rect) return false;
+    const stage = dialog.getBoundingClientRect();
+    const caption = panel.getBoundingClientRect();
+    const top = dock === 'top' ? caption.bottom + gap : stage.top + gap;
+    const bottom = dock === 'bottom' ? caption.top - gap : stage.bottom - gap;
+    const scrollContainer = lesson.view ? byId(lesson.view) : window;
+    const movement = delta > 0
+      ? Math.min(delta, Math.max(0, rect.bottom - bottom))
+      : Math.max(delta, Math.min(0, rect.top - top));
+    scrollContainer.scrollBy({ top: movement, behavior: 'instant' });
+    return true;
   }
 
   function closeHistory() {
@@ -159,6 +216,13 @@ const QuickTour = (() => {
     if (lesson.view && !showingHistory) {
       openMonthlyView({ trackHistory: false });
       byId(historyModal).scrollTop = 0;
+      const today = new Date();
+      byId('monthlySearchInput').value = 'Groceries';
+      const clear = byId('clearMonthlySearchBtn');
+      clear.classList.remove('hidden');
+      clear.style.display = '';
+      clear.disabled = false;
+      renderMonthlyDetails(today.getMonth(), today.getFullYear(), new Set(), false, 'groceries', true);
       showingHistory = true;
     } else if (!lesson.view) {
       closeHistory();
@@ -176,35 +240,25 @@ const QuickTour = (() => {
     title.focus({ preventScroll: true });
   }
 
-  async function start() {
-    if (starting || dialog.open || isAppLocked()) return;
-    starting = true;
+  function start() {
     try {
-      await closeModal('settingsModal');
-      if (isAppLocked() || topVisibleModal()) return;
-      origin = { x: window.scrollX, y: window.scrollY };
-      dismissSourceFloatingUI();
+      state = createQuickTourSampleState();
+      populateDropdowns();
+      setupMonthlyView();
+      renderDashboard();
       steps = guide.filter(lesson => !lesson.optional || visibleTarget(lesson.target));
       showStep(0);
-    } finally {
-      starting = false;
+      signal('ready');
+    } catch (error) {
+      console.error('Could not render the Quick Tour', error);
+      signal('error');
     }
   }
 
-  function exit({ restoreFocus = true } = {}) {
-    if (!dialog.open) return;
-    closeHistory();
-    dialog.close();
-    window.scrollTo({ left: origin.x, top: origin.y, behavior: 'instant' });
-    if (restoreFocus && !isAppLocked()) visibleTarget(settingsControl)?.focus({ preventScroll: true });
+  function exit() {
+    if (dialog.open) signal('exit');
   }
 
-  if (typeof dialog.showModal !== 'function') {
-    byId('startQuickTour').closest('.onboard-replay').hidden = true;
-    return { exit() {} };
-  }
-
-  byId('startQuickTour').addEventListener('click', start);
   byId('quickTourExit').addEventListener('click', () => exit());
   back.addEventListener('click', () => showStep(step - 1));
   next.addEventListener('click', () => step === steps.length - 1 ? exit() : showStep(step + 1));
@@ -213,16 +267,33 @@ const QuickTour = (() => {
     exit();
   });
   // Keep global app shortcuts from invoking actions behind the dialog.
-  dialog.addEventListener('keydown', event => event.stopPropagation());
-  for (const eventName of ['wheel', 'touchmove']) {
-    dialog.addEventListener(eventName, event => {
-      if (!panel.contains(event.target)) event.preventDefault();
-    }, { passive: false });
-  }
-  window.addEventListener('popstate', () => exit({ restoreFocus: false }), { capture: true });
+  dialog.addEventListener('keydown', event => {
+    event.stopPropagation();
+    const movements = { ArrowDown: 48, ArrowUp: -48, PageDown: 200, PageUp: -200 };
+    if (Object.hasOwn(movements, event.key) && scrollSection(movements[event.key])) event.preventDefault();
+  });
+  dialog.addEventListener('wheel', event => {
+    if (panel.contains(event.target)) return;
+    event.preventDefault();
+    scrollSection(event.deltaY * (event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? 200 : 1));
+  }, { passive: false });
+  dialog.addEventListener('touchstart', event => {
+    touchY = panel.contains(event.target) ? null : event.touches[0]?.clientY;
+  }, { passive: true });
+  dialog.addEventListener('touchmove', event => {
+    if (panel.contains(event.target) || event.touches.length !== 1) return;
+    event.preventDefault();
+    const y = event.touches[0].clientY;
+    if (touchY !== null) scrollSection(touchY - y);
+    touchY = y;
+  }, { passive: false });
   window.addEventListener('resize', revealTarget);
   window.addEventListener('scroll', schedulePlacement, { capture: true, passive: true });
   if (typeof ResizeObserver !== 'undefined') new ResizeObserver(schedulePlacement).observe(panel);
 
+  // Render helpers only need read-only preference defaults in the sandbox.
+  window.appPreferences = { getItem: () => null };
+  window.isAppLocked = () => false;
+  document.addEventListener('DOMContentLoaded', start, { once: true });
   return { exit };
 })();

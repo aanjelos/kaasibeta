@@ -711,7 +711,7 @@ function restoreModalFocus(id) {
   } else if (top) focusModalStart(top);
 }
 document.addEventListener('keydown', event => {
-  if (event.target.closest?.('#quickTour')) return;
+  if (event.target.closest?.('#quickTour, #quickTourSandbox')) return;
   let modal = topVisibleModal();
   const menu=document.getElementById('mobileDropdown');
   if(!modal&&menu?.classList.contains('dropdown-open')) {

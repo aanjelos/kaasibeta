@@ -2,6 +2,10 @@
 
 Versioned features, bug fixes, and maintenance updates for Kaasi Beta, listed newest first. V8 development builds use `v7.<internal number>m` until the public V8 release. Earlier maintenance builds are in the [V7 changelog](v7%20Changelog/CHANGELOG_v7.md).
 
+## v7.607m
+
+- Refine the Quick Tour spotlight to frame full sections and use a lighter scrim. Show three months of sample data in an isolated, temporary sandbox.
+
 ## v7.606m
 
 - Branch preview: add a read-only Quick Tour of live app controls alongside the existing tutorial. Launch it from Settings → About & Support.
