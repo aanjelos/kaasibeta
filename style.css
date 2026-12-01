@@ -149,7 +149,7 @@
 
   /* Button Specifics (Dark Theme) */
   --button-primary-bg: var(--accent-brand);
-  --button-primary-hover-bg: var(--accent-hover);
+  --button-primary-hover-bg: #ea8330;
   --button-secondary-bg: var(--bg-quaternary);
   --button-secondary-hover-bg: #4a4a4a;
   --button-secondary-text: var(--text-primary);
@@ -200,7 +200,8 @@
   color-scheme: light;
   --accent-primary-rgb: 168, 71, 11;
   --accent-hover: #873706;
-  --button-primary-hover-bg: #ee903f;
+  --button-primary-bg: var(--accent-primary);
+  --button-primary-hover-bg: var(--accent-hover);
   --income-color: #24683e;
   --income-color-rgb: 36, 104, 62;
   --warning-color: #845707;
@@ -612,14 +613,10 @@ select:focus {
 }
 
 .btn-primary {
+  --text-on-accent: var(--bg-secondary);
   background-color: var(--button-primary-bg);
   color: var(--text-on-accent);
   border-color: var(--button-primary-bg);
-}
-[data-theme="light"] .btn-primary { --text-on-accent: var(--bg-secondary); }
-[data-theme="dark"] .btn-primary {
-  --text-on-accent: #222222;
-  --button-primary-hover-bg: #ea8330;
 }
 @media (hover: hover) and (pointer: fine) {
 .btn-primary:hover {
