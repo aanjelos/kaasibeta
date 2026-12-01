@@ -2306,7 +2306,7 @@ function renderCreditCardSection() {
       } else if (percentUsed >= 70) {
         progressBar.className = "bg-orange-500 h-1.5 rounded-full transition-all duration-500 ease-out";
       } else {
-        progressBar.className = "bg-[#27AE60] h-1.5 rounded-full transition-all duration-500 ease-out";
+        progressBar.className = "bg-income h-1.5 rounded-full transition-all duration-500 ease-out";
       }
     }
   }
@@ -4895,7 +4895,7 @@ function renderCategoryBudgets() {
     const percent = budget.limit > 0 ? (spent / budget.limit) * 100 : (spent > 0 ? 100 : 0);
     const isOver = spent > budget.limit;
     
-    let colorClass = "bg-[#27AE60]"; // Emerald Green
+    let colorClass = "bg-income";
     if (percent > 100) {
       colorClass = "bg-[#E74C3C]"; // Crimson Red
     } else if (percent > 70) {
@@ -4956,7 +4956,7 @@ function renderCategoryBudgets() {
     }
 
     if (progressEl) {
-      progressEl.classList.remove("bg-[#27AE60]", "bg-[#E74C3C]", "bg-orange-500");
+      progressEl.classList.remove("bg-income", "bg-[#E74C3C]", "bg-orange-500");
       progressEl.classList.add(colorClass);
 
       if (isNew) {

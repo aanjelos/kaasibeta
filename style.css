@@ -201,8 +201,6 @@
   --accent-primary-rgb: 168, 71, 11;
   --accent-hover: #873706;
   --button-primary-hover-bg: #ee903f;
-  --income-color: #24683e;
-  --income-color-rgb: 36, 104, 62;
   --warning-color: #845707;
   --chart-income-color: #267362;
   --overview-line-grid: #e9e1d5;
@@ -682,8 +680,6 @@ select:focus {
 }
 .btn-outline-income:hover {
   background-color: rgba(var(--income-color-rgb), 0.1);
-  color: #1e8449;
-  border-color: #1e8449;
 }
 
 .btn-sm {
