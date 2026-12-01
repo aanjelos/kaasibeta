@@ -2,6 +2,10 @@
 
 Versioned features, bug fixes, and maintenance updates for Kaasi Beta, listed newest first. V8 development builds use `v7.<internal number>m` until the public V8 release. Earlier maintenance builds are in the [V7 changelog](v7%20Changelog/CHANGELOG_v7.md).
 
+## v7.604m
+
+- Restore the original orange primary action fills in Light mode.
+
 ## v7.603m
 
 - Match primary action labels to each theme’s surface palette and improve contrast in default and hover states.
