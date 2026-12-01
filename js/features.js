@@ -4790,18 +4790,22 @@ function renderCategoryBudgets() {
       tipContainer.classList.remove("hidden");
       tipContainer.innerHTML = `
         <div class="flex items-start justify-between bg-accent-500/10 border border-accent-500/30 rounded-lg p-3 text-xs text-gray-300 relative">
-          <div class="flex gap-2">
-            <i class="fas fa-lightbulb text-accent-500 mt-0.5"></i>
-            <div>
-              <span class="font-semibold text-accent-400 text-[11px] block mb-0.5">Monthly Budget Check</span>
-              Review this month's budgets. Keep your current limits or update them in Settings.
-            </div>
-          </div>
+          <button type="button" id="reviewMonthlyBudgetsBtn" class="flex flex-grow gap-2 text-left">
+            <i class="fas fa-lightbulb text-accent-500 mt-0.5" aria-hidden="true"></i>
+            <span>
+              <span class="font-semibold text-accent-400 block mb-0.5">Review Monthly Budgets <i class="fas fa-chevron-right" aria-hidden="true"></i></span>
+              Your current limits carry forward.
+            </span>
+          </button>
           <button type="button" id="dismissBudgetTipBtn" class="text-gray-400 hover:text-white ml-2 focus:outline-none" data-tooltip="Dismiss" aria-label="Dismiss monthly budget reminder">
             <i class="fas fa-times"></i>
           </button>
         </div>
       `;
+      $("#reviewMonthlyBudgetsBtn").onclick = () => {
+        openSettingsModal();
+        SettingsWorkspace.navigate("settingsBudgetsPanel");
+      };
       const dismissBtn = $("#dismissBudgetTipBtn");
       if (dismissBtn) {
         dismissBtn.addEventListener("click", dismissMonthlyBudgetReminder);

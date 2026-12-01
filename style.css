@@ -2843,6 +2843,8 @@ button[data-record-action]:focus-visible, #dismissBudgetTipBtn:focus-visible, #t
 .edit-btn-container button[data-record-action="deleteTransaction"] { min-width: 0; min-height: 0; }
 #installmentList p:not(:first-child) { font-size: 12px; line-height: 1.5; white-space: normal; overflow-wrap: anywhere; }
 #categoryBudgetsTipContainer .font-semibold { font-size: 12px; line-height: 1.5; }
+#reviewMonthlyBudgetsBtn { min-height: 44px; align-items: flex-start; }
+#reviewMonthlyBudgetsBtn:is(:hover, :focus-visible) .font-semibold { text-decoration: underline; }
 @media (max-width: 767px) { button[data-record-action]:not(.btn):not(.upcoming-notice-item) { min-width: 44px; min-height: 44px; } }
 [data-theme="light"] { --accent-text-accessible: var(--accent-primary); }
 [data-theme="light"] .accent-text,
