@@ -2,6 +2,10 @@
 
 Versioned features, bug fixes, and maintenance updates for Kaasi Beta, listed newest first. V8 development builds use `v7.<internal number>m` until the public V8 release. Earlier maintenance builds are in the [V7 changelog](v7%20Changelog/CHANGELOG_v7.md).
 
+## v7.601m
+
+- Save Batch Entry directly from the sheet with inline totals, amount calculations and a scoped plus-key shortcut.
+
 ## v7.600m
 
 - Match the Batch Entry column order to Add Entry and keep the first same-date batch row older in transaction history.

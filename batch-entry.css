@@ -43,13 +43,10 @@
 [data-batch-remove] { display:block; min-width:40px; min-height:44px; font-size:1.2rem; color:var(--text-secondary); }
 [data-batch-remove]:disabled { opacity:.35; }
 #batchAddRow { margin-top:12px; }
-#batchReview p { font-weight:700; margin-bottom:12px; }
-#batchReview li { display:flex; justify-content:space-between; align-items:flex-start; gap:12px; padding:12px 0; border-top:1px solid var(--border-color); }
-#batchReview li div { min-width:0; overflow-wrap:anywhere; }
-#batchReview li>strong { flex:none; font-variant-numeric:tabular-nums; }
-#batchReview small { display:block; color:var(--text-secondary); }
+#batchSummary { color:var(--text-secondary); font-size:.875rem; font-variant-numeric:tabular-nums; }
+.batch-entry-footer { min-width:0; margin-inline-start:auto; text-align:right; }
 #batchError { color:var(--expense-color); margin-block:12px; }
-.batch-entry-actions { margin-top:16px; }
+.batch-entry-actions { margin-top:16px; flex-wrap:wrap; }
 @media(max-width:767px) {
   .batch-sheet-hint { display:block; margin-bottom:8px; font-size:.82rem; color:var(--text-secondary); visibility:hidden; }
   #batchSheet.has-more-columns .batch-sheet-hint { visibility:visible; }

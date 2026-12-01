@@ -42,11 +42,11 @@ async function saveTransactionBatch(entries) {
   const scrollArea = sheet.querySelector(".batch-sheet-scroll");
   const rows = document.getElementById("batchRows");
   const add = document.getElementById("batchAddRow");
-  const review = document.getElementById("batchReview");
+  const summary = document.getElementById("batchSummary");
   const discard = document.getElementById("batchDiscard");
   const submit = document.getElementById("batchSubmit");
   const error = document.getElementById("batchError");
-  let reviewedEntries = null;
+  let batchTimestamp;
   let saving = false;
 
   function updateScrollCue() {
@@ -59,13 +59,11 @@ async function saveTransactionBatch(entries) {
     new ResizeObserver(updateScrollCue).observe(scrollArea);
   }
 
-  function editing() {
-    reviewedEntries = null;
-    sheet.hidden = add.hidden = false;
-    review.hidden = true;
-    review.replaceChildren();
-    submit.textContent = "Review batch";
+  function resetDraft() {
+    rows.replaceChildren();
+    batchTimestamp = undefined;
     error.textContent = "";
+    updateSummary();
     updateScrollCue();
   }
 
@@ -75,7 +73,7 @@ async function saveTransactionBatch(entries) {
     row.dataset.id = generateId();
     row.innerHTML = `
       <td><select name="type"><option value="expense">Expense</option><option value="income">Income</option></select></td>
-      <td><input name="amount" type="number" inputmode="decimal" placeholder="0.00" min="0.01" step="0.01" max="90071992547409.91" required></td>
+      <td><input name="amount" type="text" inputmode="decimal" autocomplete="off" placeholder="0.00" required></td>
       <td><select name="account" required></select></td>
       <td><input type="text" name="description" autocomplete="off" spellcheck="false" autocorrect="off" autocapitalize="none" placeholder="Enter description" required></td>
       <td><select name="category" required></select><span class="batch-not-applicable" hidden>—</span></td>
@@ -103,6 +101,7 @@ async function saveTransactionBatch(entries) {
     updateCategory();
     rows.append(row);
     numberRows();
+    updateSummary();
     field("amount").focus();
   }
 
@@ -117,60 +116,65 @@ async function saveTransactionBatch(entries) {
     });
   }
 
-  function showReview() {
-    const invalid = [];
-    for (const field of rows.querySelectorAll("input, select")) {
-      if (!field.checkValidity()) invalid.push(field);
-      if (field.validity.valid) field.removeAttribute("aria-invalid");
-      else field.setAttribute("aria-invalid", "true");
+  function validAmount(value) {
+    const amount = parseAmountValue(value);
+    return amount > 0 && Number.isSafeInteger(Math.round(amount * 100)) ? amount : null;
+  }
+
+  function updateSummary() {
+    let expenses = 0;
+    let income = 0;
+    for (const row of rows.children) {
+      const amount = validAmount(row.querySelector('[name="amount"]').value);
+      if (amount === null) continue;
+      if (row.querySelector('[name="type"]').value === "income") income += Math.round(amount * 100);
+      else expenses += Math.round(amount * 100);
     }
-    if (invalid.length) {
-      const first = invalid[0];
-      error.textContent = `Row ${first.closest("tr").rowIndex}, ${first.name}. ${first.validationMessage}`;
-      first.focus();
-      return;
+    const count = rows.children.length;
+    summary.textContent = `${count} ${count === 1 ? "entry" : "entries"} · Expenses ${formatCurrency(expenses / 100)} · Income ${formatCurrency(income / 100)}`;
+    submit.textContent = `Save ${count} ${count === 1 ? "entry" : "entries"}`;
+  }
+
+  function calculateAmount(input) {
+    const amount = validAmount(input.value);
+    if (amount !== null) input.value = formatAmountInputResult(amount, input.value);
+  }
+
+  function readEntries() {
+    const amounts = new Map();
+    let firstInvalid;
+    for (const row of rows.children) {
+      const amountField = row.querySelector('[name="amount"]');
+      const amount = validAmount(amountField.value);
+      amounts.set(row, amount);
+      amountField.setCustomValidity(amount === null ? "Enter a positive amount or a complete calculation." : "");
+      const description = row.querySelector('[name="description"]');
+      description.setCustomValidity(description.value.trim() ? "" : "Enter a description.");
+      for (const field of row.querySelectorAll("input, select")) {
+        if (field.checkValidity()) field.removeAttribute("aria-invalid");
+        else {
+          field.setAttribute("aria-invalid", "true");
+          firstInvalid ||= field;
+        }
+      }
     }
-    error.textContent = "";
-    // Dates sort first in history. Give rows an increasing tie-breaker for the same date.
-    const firstTimestamp = Date.now() - rows.children.length + 1;
-    reviewedEntries = Array.from(rows.children, (row, index) => {
+    if (firstInvalid) {
+      error.textContent = `Row ${firstInvalid.closest("tr").rowIndex}, ${firstInvalid.name}. ${firstInvalid.validationMessage}`;
+      firstInvalid.focus();
+      return null;
+    }
+
+    // History sorts dates first, then puts later batch rows above earlier ones on the same date.
+    batchTimestamp ??= Date.now() - rows.children.length + 1;
+    return Array.from(rows.children, (row, index) => {
       const value = name => row.querySelector(`[name="${name}"]`).value;
       const type = value("type");
       return { id: row.dataset.id, type, date: value("date"), description: value("description").trim(),
         account: value("account"), category: type === "expense" ? value("category") : null,
-        amount: roundToTwoDecimals(Number(value("amount"))), timestamp: firstTimestamp + index };
+        amount: amounts.get(row), timestamp: batchTimestamp + index };
     });
-    const totals = { expense: 0, income: 0 };
-    const list = document.createElement("ol");
-    for (const entry of reviewedEntries) {
-      totals[entry.type] += Math.round(entry.amount * 100);
-      const row = document.createElement("li");
-      const detail = document.createElement("div");
-      const title = document.createElement("strong");
-      title.textContent = entry.description;
-      const meta = document.createElement("small");
-      const account = state.accounts.find(account => account.id === entry.account);
-      meta.textContent = [entry.date, account?.name, entry.category].filter(Boolean).join(" · ");
-      detail.append(title, meta);
-      const amount = document.createElement("strong");
-      amount.className = entry.type === "income" ? "text-income" : "text-expense";
-      amount.textContent = (entry.type === "income" ? "+" : "−") + formatCurrency(entry.amount);
-      row.append(detail, amount);
-      list.append(row);
-    }
-    const summary = document.createElement("p");
-    summary.textContent = `Income ${formatCurrency(totals.income / 100)} · Expenses ${formatCurrency(totals.expense / 100)}`;
-    const back = document.createElement("button");
-    back.type = "button";
-    back.className = "btn btn-secondary";
-    back.textContent = "Edit entries";
-    back.onclick = () => { editing(); rows.querySelector('[name="amount"]').focus(); };
-    review.replaceChildren(summary, list, back);
-    sheet.hidden = add.hidden = true;
-    review.hidden = false;
-    submit.textContent = `Save ${reviewedEntries.length} ${reviewedEntries.length === 1 ? "entry" : "entries"}`;
-    back.focus();
   }
+
 
   document.getElementById("openBatchEntry").onclick = () => {
     if (isAppLocked()) return;
@@ -179,11 +183,31 @@ async function saveTransactionBatch(entries) {
     updateScrollCue();
   };
   add.onclick = addRow;
+  modal.addEventListener("keydown", event => {
+    if (saving || isAppLocked() || topVisibleModal() !== modal || event.isComposing || event.keyCode === 229 || event.defaultPrevented) return;
+    if (event.key === "Enter" && event.target.matches('input[type="text"]')) {
+      // Keep implicit form submission from saving an entire batch while a cell is being edited.
+      event.preventDefault();
+      if (event.target.name === "amount") {
+        calculateAmount(event.target);
+        updateSummary();
+      }
+    }
+    if (event.key !== "+" || event.ctrlKey || event.metaKey || event.repeat) return;
+    if (!event.altKey && event.target.closest("input, select, textarea, [contenteditable='true']")) return;
+    event.preventDefault();
+    addRow();
+  });
+  rows.addEventListener("focusout", event => {
+    if (event.target.name === "amount") calculateAmount(event.target);
+  });
+  rows.addEventListener("change", updateSummary);
   rows.onclick = event => {
     const remove = event.target.closest("[data-batch-remove]");
     if (!remove || rows.children.length === 1) return;
     remove.closest("tr").remove();
     numberRows();
+    updateSummary();
     error.textContent = "";
     add.focus();
   };
@@ -191,27 +215,30 @@ async function saveTransactionBatch(entries) {
     if (event.target.name === "description") {
       event.target.setCustomValidity(event.target.value.trim() ? "" : "Enter a description.");
     }
+    if (event.target.name === "amount") {
+      event.target.setCustomValidity(event.target.value.trim() && validAmount(event.target.value) === null ? "Enter a positive amount or a complete calculation." : "");
+      updateSummary();
+    }
     if (event.target.validity?.valid) event.target.removeAttribute("aria-invalid");
   };
   discard.onclick = () => {
     if (!confirm("Discard this batch draft?")) return;
-    rows.replaceChildren();
-    editing();
+    resetDraft();
     closeModal(modal.id);
   };
 
   form.onsubmit = async event => {
     event.preventDefault();
     if (saving || isAppLocked()) return;
-    if (!reviewedEntries) { showReview(); return; }
     if (cloudSyncBusy || storageOperationPending) {
       error.textContent = "Wait for the current save or sync to finish, then try again.";
       return;
     }
-    const entries = reviewedEntries;
+    const entries = readEntries();
+    if (!entries?.length) return;
     saving = true;
-    submit.disabled = discard.disabled = true;
-    review.querySelector("button").disabled = true;
+    submit.disabled = discard.disabled = add.disabled = true;
+    rows.inert = true;
     error.textContent = "";
     let lowBalances;
     try {
@@ -221,11 +248,10 @@ async function saveTransactionBatch(entries) {
       return;
     } finally {
       saving = false;
-      submit.disabled = discard.disabled = false;
-      review.querySelector("button").disabled = false;
+      submit.disabled = discard.disabled = add.disabled = false;
+      rows.inert = false;
     }
-    rows.replaceChildren();
-    editing();
+    resetDraft();
     closeModal(modal.id);
     renderDashboard();
     populateDropdowns();
