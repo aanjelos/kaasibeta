@@ -2,6 +2,11 @@
 
 Versioned features, bug fixes, and maintenance updates for Kaasi Beta, listed newest first. V8 development builds use `v7.<internal number>m` until the public V8 release. Earlier maintenance builds are in the [V7 changelog](v7%20Changelog/CHANGELOG_v7.md).
 
+## v7.599m
+
+- Delay shared hover tooltips by 350 ms, show them on keyboard focus, and keep action buttons direct on touch screens.
+- Add missing category, calculator, and subscription action hints and move native title hints to the shared tooltip system.
+
 ## v7.598m
 
 - Align the budget reminder bulb with the action title.

@@ -1137,6 +1137,15 @@ select:focus {
   transform: translate(-50%, 0);
 }
 
+@media (hover: hover) {
+  #global-tooltip.visible { pointer-events: auto; }
+  #global-tooltip.visible::before {
+    content: "";
+    position: absolute;
+    inset: -8px 0;
+  }
+}
+
 /* ------------------------- */
 /* --- LINKS & LINK-STYLE BUTTONS --- */
 /* ------------------------- */

@@ -770,7 +770,7 @@ function updateHeaderShortcutButtons() {
     mobileSyncBtn.innerHTML = `<span id="mobileSyncStatus" class="dashboard-sync-status" role="status" aria-live="polite"></span>${syncMarkup}`;
     mobileSyncBtn.setAttribute("aria-busy", String(isCloud && cloudSyncBusy));
     mobileSyncBtn.setAttribute("aria-label", cloudSyncBusy ? "Syncing…" : "Sync");
-    mobileSyncBtn.title = syncHint;
+    mobileSyncBtn.dataset.tooltip = syncHint;
   }
   if (desktopSyncBtn) {
     desktopSyncBtn.hidden = !isCloud;
@@ -779,7 +779,7 @@ function updateHeaderShortcutButtons() {
     desktopSyncBtn.innerHTML = `<span id="desktopSyncStatus" class="dashboard-sync-status" role="status" aria-live="polite"></span>${syncMarkup}`;
     desktopSyncBtn.setAttribute('aria-busy',String(cloudSyncBusy));
     desktopSyncBtn.setAttribute('aria-label',cloudSyncBusy ? 'Syncing…' : cloudSyncStatusText());
-    desktopSyncBtn.title = syncHint;
+    desktopSyncBtn.dataset.tooltip = syncHint;
   }
   if (dropBackupBtn?.parentElement) {
     dropBackupBtn.parentElement.hidden = isCloud;
@@ -1212,6 +1212,9 @@ function initializeGlobalTooltips() {
 
   let activeTarget = null;
   let animationFrameId = null;
+  let pendingTarget = null;
+  let hoverTimer;
+  let keyboardInput = true;
 
   function updateTooltipPosition() {
     if (!activeTarget) return;
@@ -1252,12 +1255,15 @@ function initializeGlobalTooltips() {
     tooltipEl.style.left = `${left}px`;
     
     // Add class on next tick to trigger transition
+    const target = activeTarget;
     requestAnimationFrame(() => {
-      tooltipEl.classList.add("visible");
+      if (activeTarget === target) tooltipEl.classList.add("visible");
     });
   }
 
   function hideTooltip() {
+    clearTimeout(hoverTimer);
+    pendingTarget = null;
     activeTarget = null;
     tooltipEl.classList.remove("visible");
     
@@ -1272,49 +1278,62 @@ function initializeGlobalTooltips() {
       }
     }, 150);
   }
-
-  // Event delegation for hover states (only trigger tooltips on hover-capable pointer devices)
-  document.addEventListener("mouseover", (e) => {
-    if (window.matchMedia("(hover: hover)").matches) {
-      const target = e.target.closest("[data-tooltip]");
-      if (target) {
-        activeTarget = target;
-        updateTooltipPosition();
-      }
-    }
+  const hoverCapable = window.matchMedia("(hover: hover)");
+  const tooltipTarget = element => element?.closest?.("[data-tooltip]");
+  document.addEventListener("pointerover", event => {
+    if (!hoverCapable.matches || event.pointerType === "touch") return;
+    const target = tooltipTarget(event.target);
+    if (!target || target.contains(event.relatedTarget) || target === activeTarget) return;
+    hideTooltip();
+    pendingTarget = target;
+    hoverTimer = setTimeout(() => {
+      pendingTarget = null;
+      activeTarget = target;
+      updateTooltipPosition();
+    }, 350);
   });
 
-  document.addEventListener("mouseout", (e) => {
-    if (activeTarget && (!e.relatedTarget || !activeTarget.contains(e.relatedTarget))) {
+  document.addEventListener("pointerout", event => {
+    const target = tooltipTarget(event.target);
+    if (target && (target === pendingTarget || target === activeTarget)) {
+      if (target.contains(event.relatedTarget) || tooltipEl.contains(event.relatedTarget)) return;
+      if (keyboardInput && target.contains(document.activeElement)) return;
       hideTooltip();
+    } else if (tooltipEl.contains(event.target) && activeTarget &&
+               !tooltipEl.contains(event.relatedTarget) && !activeTarget.contains(event.relatedTarget)) {
+      if (!keyboardInput || !activeTarget.contains(document.activeElement)) hideTooltip();
     }
   });
 
-  // Mobile tap-to-tooltip support
-  document.addEventListener("click", (e) => {
-    if (!window.matchMedia("(hover: hover)").matches) {
-      const target = e.target.closest("[data-tooltip]");
-      if (target) {
-        // Skip buttons so tooltips don't stick over opened modals
-        if (target.tagName.toLowerCase() === "button" || target.closest("button")) {
-          if (activeTarget) hideTooltip();
-          return;
-        }
+  document.addEventListener("pointerdown", () => {
+    keyboardInput = false;
+    if (pendingTarget || activeTarget) hideTooltip();
+  }, true);
+  document.addEventListener("keydown", event => {
+    keyboardInput = true;
+    if (event.key === "Escape") hideTooltip();
+  }, true);
+  document.addEventListener("focusin", event => {
+    const target = tooltipTarget(event.target);
+    if (!keyboardInput || !target || !event.target.matches(":focus-visible")) return;
+    hideTooltip();
+    activeTarget = target;
+    updateTooltipPosition();
+  });
+  document.addEventListener("focusout", event => {
+    if (activeTarget === tooltipTarget(event.target) && !activeTarget?.contains(event.relatedTarget)) hideTooltip();
+  });
 
-        if (activeTarget !== target) {
-          activeTarget = target;
-          updateTooltipPosition();
-          
-          // Auto-hide after 2 seconds
-          setTimeout(() => {
-            if (activeTarget === target) hideTooltip();
-          }, 2000);
-        }
-      } else if (activeTarget) {
-        // Tap outside dismisses immediately
-        hideTooltip();
-      }
-    }
+  // Keep the existing tap hint for information, while controls act on the first tap.
+  document.addEventListener("click", event => {
+    if (hoverCapable.matches || event.detail === 0 || event.target.closest("button, a[href], input, select, textarea, [role='button']")) return;
+    const target = tooltipTarget(event.target);
+    if (!target) return;
+    activeTarget = target;
+    updateTooltipPosition();
+    setTimeout(() => {
+      if (activeTarget === target) hideTooltip();
+    }, 2000);
   });
 
   // Keep positioned during window scrolling or resizing
@@ -1323,7 +1342,7 @@ function initializeGlobalTooltips() {
       if (animationFrameId) cancelAnimationFrame(animationFrameId);
       animationFrameId = requestAnimationFrame(updateTooltipPosition);
     }
-  }, { passive: true });
+  }, { passive: true, capture: true });
 
   window.addEventListener("resize", () => {
     if (activeTarget) {

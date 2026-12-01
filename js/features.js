@@ -1236,9 +1236,9 @@ function openDailyNoteEditor(date) {
       </div>
       <p id="dailyNoteError" class="daily-note-error" role="alert"></p>
       <div class="daily-note-editor-actions">
-        <button type="button" id="dailyNoteDelete" class="daily-note-icon" aria-label="Delete Note" title="Delete Note" hidden><i class="fas fa-trash" aria-hidden="true"></i></button>
-        <button type="button" id="dailyNoteCancel" class="daily-note-icon" aria-label="Cancel" title="Cancel"><i class="fas fa-xmark" aria-hidden="true"></i></button>
-        <button type="submit" id="dailyNoteSave" class="daily-note-icon" aria-label="Save Note" title="Save Note"><i class="fas fa-check" aria-hidden="true"></i></button>
+        <button type="button" id="dailyNoteDelete" class="daily-note-icon" aria-label="Delete Note" data-tooltip="Delete Note" hidden><i class="fas fa-trash" aria-hidden="true"></i></button>
+        <button type="button" id="dailyNoteCancel" class="daily-note-icon" aria-label="Cancel" data-tooltip="Cancel"><i class="fas fa-xmark" aria-hidden="true"></i></button>
+        <button type="submit" id="dailyNoteSave" class="daily-note-icon" aria-label="Save Note" data-tooltip="Save Note"><i class="fas fa-check" aria-hidden="true"></i></button>
       </div>
     </div>`, null);
   const form = $("#dynamicForm");
@@ -2316,7 +2316,6 @@ function updateCcSelectionControl(button, selecting) {
   const label = selecting ? "Cancel Selection" : "Select Multiple";
   button.innerHTML = `<i class="fas ${selecting ? "fa-times" : "fa-tasks"}" aria-hidden="true"></i><span>${selecting ? "Cancel" : "Select"}</span>`;
   button.setAttribute("aria-label", label);
-  button.setAttribute("title", label);
   button.setAttribute("data-tooltip", label);
   button.setAttribute("aria-pressed", String(selecting));
 }
