@@ -711,6 +711,7 @@ function restoreModalFocus(id) {
   } else if (top) focusModalStart(top);
 }
 document.addEventListener('keydown', event => {
+  if (event.target.closest?.('#quickTour')) return;
   let modal = topVisibleModal();
   const menu=document.getElementById('mobileDropdown');
   if(!modal&&menu?.classList.contains('dropdown-open')) {
@@ -789,6 +790,7 @@ if(typeof MutationObserver!=='undefined')new MutationObserver(records=>{
 }).observe(document.body,{childList:true,subtree:true});
 
 function openModalHelper(modalId, { trackHistory = true } = {}) {
+  if (trackHistory && typeof QuickTour !== "undefined") QuickTour.exit();
   const modal = $(`#${modalId}`);
   if (modal && modal.style.display !== "block") {
     dismissSourceFloatingUI();
@@ -850,7 +852,7 @@ window.addEventListener("popstate", (event) => {
   updateBodyScrollState();
 });
 
-function closeModal(modalId) {
+function closeModal(modalId, { trackHistory = true } = {}) {
   const modal = $(`#${modalId}`);
   const wasOpen = modal?.style.display === "block";
   if (modalId === "settingsModal" && typeof SettingsWorkspace !== "undefined") {
@@ -892,7 +894,7 @@ function closeModal(modalId) {
   }
   
   // Clean up history state if closed manually
-  if (wasOpen && history.state?.modalOpen && history.state.modalId === modalId) {
+  if (wasOpen && trackHistory && history.state?.modalOpen && history.state.modalId === modalId) {
     history.back();
   }
   if (wasOpen) restoreModalFocus(modalId);

@@ -3,12 +3,53 @@
  * Main entry point and initialization logic for the application.
  * Sets up UI, event listeners, and coordinates core components.
  */
+function openMonthlyView({ trackHistory = true } = {}) {
+  const yearSelector = $("#yearSelector");
+  const currentYear = new Date().getFullYear();
+  const selectedYear = currentYear;
+  if (yearSelector) {
+    yearSelector.value = currentYear;
+  }
+
+  renderMonthTabs(selectedYear);
+
+  // Reset advanced filters and search when opening the modal
+  if (typeof window.resetAdvancedFiltersAndSearch === "function") {
+    window.resetAdvancedFiltersAndSearch(false);
+  } else {
+    const monthlySearchInput = $("#monthlySearchInput");
+    const clearMonthlySearchBtn = $("#clearMonthlySearchBtn");
+    if (monthlySearchInput) {
+      monthlySearchInput.value = "";
+    }
+    if (clearMonthlySearchBtn) {
+      clearMonthlySearchBtn.style.display = "none";
+      clearMonthlySearchBtn.disabled = true;
+    }
+  }
+
+  openModalHelper("monthlyViewModal", { trackHistory });
+
+  const currentMonth = new Date().getMonth();
+  const currentMonthTab = $(
+    `#monthTabs .tab-button[data-month="${currentMonth}"][data-year="${selectedYear}"]`
+  );
+
+  if (currentMonthTab) {
+    currentMonthTab.click();
+  } else if ($$("#monthTabs .tab-button").length > 0) {
+    $$("#monthTabs .tab-button")[0].click();
+  } else {
+    $("#monthlyDetailsContainer").innerHTML =
+      '<div class="flex flex-col items-center justify-center py-12 text-gray-500"><i class="fas fa-search text-4xl mb-3 opacity-40" aria-hidden="true"></i><p class="text-sm font-medium">Select a month to view details.</p></div>';
+  }
+}
+
 function initializeUI(isRefresh = false) {
   if (typeof Milestones !== 'undefined') Milestones.baseline(state);
   if (window.uiInitialized && !isRefresh) return;
   window.uiInitialized = true;
   console.log("Initializing UI...");
-
 
   if (!isRefresh && supabaseClient) {
     initializeSupabase(); // This will check for a user session
@@ -74,47 +115,7 @@ function initializeUI(isRefresh = false) {
     };
   });
 
-  $("#monthlyViewBtn").onclick = () => {
-    const yearSelector = $("#yearSelector");
-    const currentYear = new Date().getFullYear();
-    const selectedYear = currentYear;
-    if (yearSelector) {
-      yearSelector.value = currentYear;
-    }
-
-    renderMonthTabs(selectedYear);
-
-    // Reset advanced filters and search when opening the modal
-    if (typeof window.resetAdvancedFiltersAndSearch === "function") {
-      window.resetAdvancedFiltersAndSearch(false);
-    } else {
-      const monthlySearchInput = $("#monthlySearchInput");
-      const clearMonthlySearchBtn = $("#clearMonthlySearchBtn");
-      if (monthlySearchInput) {
-        monthlySearchInput.value = "";
-      }
-      if (clearMonthlySearchBtn) {
-        clearMonthlySearchBtn.style.display = "none";
-        clearMonthlySearchBtn.disabled = true;
-      }
-    }
-
-    openModalHelper("monthlyViewModal");
-
-    const currentMonth = new Date().getMonth();
-    const currentMonthTab = $(
-      `#monthTabs .tab-button[data-month="${currentMonth}"][data-year="${selectedYear}"]`
-    );
-
-    if (currentMonthTab) {
-      currentMonthTab.click();
-    } else if ($$("#monthTabs .tab-button").length > 0) {
-      $$("#monthTabs .tab-button")[0].click();
-    } else {
-      $("#monthlyDetailsContainer").innerHTML =
-        '<div class="flex flex-col items-center justify-center py-12 text-gray-500"><i class="fas fa-search text-4xl mb-3 opacity-40" aria-hidden="true"></i><p class="text-sm font-medium">Select a month to view details.</p></div>';
-    }
-  };
+  $("#monthlyViewBtn").onclick = () => openMonthlyView();
 
   const shortcutsHelpBtn = $("#shortcutsHelpBtn");
   if (shortcutsHelpBtn) {
