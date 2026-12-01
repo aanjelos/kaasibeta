@@ -193,8 +193,7 @@ async function saveTransactionBatch(entries) {
         updateSummary();
       }
     }
-    if (event.key !== "+" || event.ctrlKey || event.metaKey || event.repeat) return;
-    if (!event.altKey && event.target.closest("input, select, textarea, [contenteditable='true']")) return;
+    if (event.key !== "+" || !event.altKey || event.ctrlKey || event.metaKey || event.repeat) return;
     event.preventDefault();
     addRow();
   });
