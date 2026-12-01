@@ -2,6 +2,10 @@
 
 Versioned features, bug fixes, and maintenance updates for Kaasi Beta, listed newest first. V8 development builds use `v7.<internal number>m` until the public V8 release. Earlier maintenance builds are in the [V7 changelog](v7%20Changelog/CHANGELOG_v7.md).
 
+## v7.597m
+
+- Tighten the monthly budget reminder and align its action with the dismiss control.
+
 ## v7.596m
 
 - Open Settings directly to Budgets from the monthly dashboard reminder.
