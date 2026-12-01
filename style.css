@@ -2844,7 +2844,8 @@ button[data-record-action]:focus-visible, #dismissBudgetTipBtn:focus-visible, #t
 #installmentList p:not(:first-child) { font-size: 12px; line-height: 1.5; white-space: normal; overflow-wrap: anywhere; }
 #categoryBudgetsTipContainer .font-semibold { font-size: 12px; line-height: 1.5; }
 .monthly-budget-reminder { gap: .25rem; padding: .375rem .5rem .375rem .75rem; }
-#reviewMonthlyBudgetsBtn { min-height: 44px; align-items: center; }
+#reviewMonthlyBudgetsBtn { min-height: 44px; display: grid; grid-template-columns: auto minmax(0, 1fr); align-content: center; align-items: center; gap: .125rem .5rem; }
+.monthly-budget-reminder-detail { grid-column: 2; }
 #reviewMonthlyBudgetsBtn:is(:hover, :focus-visible) .font-semibold { text-decoration: underline; }
 @media (max-width: 767px) { button[data-record-action]:not(.btn):not(.upcoming-notice-item) { min-width: 44px; min-height: 44px; } }
 [data-theme="light"] { --accent-text-accessible: var(--accent-primary); }

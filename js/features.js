@@ -4790,12 +4790,10 @@ function renderCategoryBudgets() {
       tipContainer.classList.remove("hidden");
       tipContainer.innerHTML = `
         <div class="monthly-budget-reminder flex items-center bg-accent-500/10 border border-accent-500/30 rounded-lg text-xs text-gray-300">
-          <button type="button" id="reviewMonthlyBudgetsBtn" class="flex flex-grow gap-2 text-left">
-            <i class="fas fa-lightbulb text-accent-500 mt-0.5" aria-hidden="true"></i>
-            <span>
-              <span class="font-semibold text-accent-400 block mb-0.5">Review Monthly Budgets <i class="fas fa-chevron-right" aria-hidden="true"></i></span>
-              Your current limits carry forward.
-            </span>
+          <button type="button" id="reviewMonthlyBudgetsBtn" class="flex-grow text-left">
+            <i class="fas fa-lightbulb text-accent-500" aria-hidden="true"></i>
+            <span class="font-semibold text-accent-400">Review Monthly Budgets <i class="fas fa-chevron-right" aria-hidden="true"></i></span>
+            <span class="monthly-budget-reminder-detail">Your current limits carry forward.</span>
           </button>
           <button type="button" id="dismissBudgetTipBtn" class="text-gray-400 hover:text-white focus:outline-none" data-tooltip="Dismiss" aria-label="Dismiss monthly budget reminder">
             <i class="fas fa-times"></i>
