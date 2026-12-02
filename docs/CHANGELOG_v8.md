@@ -2,6 +2,10 @@
 
 Versioned features, bug fixes, and maintenance updates for Kaasi Beta, listed newest first. V8 development builds use `v7.<internal number>m` until the public V8 release. Earlier maintenance builds are in the [V7 changelog](v7%20Changelog/CHANGELOG_v7.md).
 
+## v7.621m
+
+- Keep the selected account in Add Entry after saving an expense so consecutive purchases need fewer taps.
+
 ## v7.620m
 
 - Stack the bulk credit-card payment amount and category on mobile so amounts display all digits and cents.

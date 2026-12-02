@@ -705,6 +705,12 @@ async function handleTransactionSubmit(event) {
   populateDropdowns();
   form.reset();
 
+  const accountSelect = form.querySelector("#account");
+  if (type === "expense" && accountSelect &&
+      state.accounts.some(account => account.id === accountId && !account.hidden)) {
+    accountSelect.value = accountId;
+  }
+
   const ts = $("#transactionType");
   if (ts) {
     ts.value = "expense";
