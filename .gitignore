@@ -3,6 +3,7 @@ node_modules/
 recovery_codes.md
 docs/data/
 /Unnecessary Files/
+/marketing materials/
 
 # Graphify: retain portable graph outputs; keep caches and machine paths local.
 graphify-out/cache/

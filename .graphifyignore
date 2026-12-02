@@ -8,6 +8,7 @@ credentials*
 secrets*
 docs/data/
 Unnecessary Files/
+marketing materials/
 
 # Development metadata, dependencies and the separate Android project.
 .git/
