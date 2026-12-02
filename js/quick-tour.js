@@ -15,31 +15,42 @@ const QuickTour = (() => {
   const next = byId("quickTourNext");
   const settingsControl = "#settingsBtn, #mobileMenuBtn";
   const historyModal = "monthlyViewModal";
+  const entryTypeGroup = '#transactionForm > div:has(> #transactionType)';
+  const amountGroup = '#transactionEntryFields > div:has(> label[for="amount"])';
+  const compactEntry = [`${entryTypeGroup}, ${amountGroup}, #normalAccountGroup`,
+    `${amountGroup}, #normalAccountGroup`, '#normalAccountGroup'];
 
   const guide = [
     {
       target: '#addTransactionCard',
+      compact: compactEntry,
       section: true,
       entryType: 'expense',
       title: 'Record an expense',
-      description: 'You are viewing sample data.\n\nChoose Expense for money you spend. Enter the amount, paying account, description, category and date.\n\nKeyboard shortcut: Minus key',
+      description: 'You are viewing sample data.\n\nChoose Expense for money you spend. Enter the amount, paying account, description, category and date.',
+      shortcut: 'Minus key',
     },
     {
       target: '#addTransactionCard',
+      compact: compactEntry,
       section: true,
       entryType: 'income',
       title: 'Record income',
-      description: 'Choose Income for money you receive, such as your salary.\n\nEnter the amount, receiving account, description and date.\n\nKeyboard shortcut: Plus key',
+      description: 'Choose Income for money you receive, such as your salary.\n\nEnter the amount, receiving account, description and date.',
+      shortcut: 'Plus key',
     },
     {
       target: '#addTransactionCard',
+      compact: ['#transferAccountsGroup', '#transferFrom, #transferTo', '#transferFrom'],
       section: true,
       entryType: 'transfer',
       title: 'Move money between accounts',
-      description: 'Choose the account money leaves and the account it goes into. Only a transfer fee counts as spending.\n\nExamples\nATM withdrawal: Bank → Cash\nCash deposit: Cash → Bank\n\nKeyboard shortcut: T',
+      description: 'Choose the account money leaves and the account it goes into. Only a transfer fee counts as spending.\n\nExamples\nATM withdrawal: Bank → Cash\nCash deposit: Cash → Bank',
+      shortcut: 'T',
     },
     {
       target: '#addTransactionCard',
+      compact: ['#inlineDailyNoteText, #inlineDailyNoteDate', '#inlineDailyNoteText'],
       section: true,
       entryType: 'note',
       title: 'Add a Daily Note',
@@ -59,6 +70,7 @@ const QuickTour = (() => {
     },
     {
       target: '#recentTransactionsCard',
+      compact: ['.recent-transactions-heading', '#monthlyViewBtn'],
       section: true,
       title: 'Find earlier entries',
       description: 'Recent Transactions shows your latest activity. Open All Transactions to look back by month and find entries and Daily Notes.',
@@ -71,6 +83,7 @@ const QuickTour = (() => {
     },
     {
       target: '#creditCardDashboardSection',
+      compact: ['#creditCardDashboardSection > div:first-child', '#ccHistoryBtn'],
       section: true,
       optional: true,
       title: 'Track credit card purchases',
@@ -78,6 +91,7 @@ const QuickTour = (() => {
     },
     {
       target: '#debtsInstallmentsCard',
+      compact: ['#debtsReceivablesContainer', '#debtsReceivablesContainer h3', '#debtsReceivablesContainer h3:has(#oweSectionLabel)'],
       section: true,
       optional: true,
       title: 'Keep track of what’s due',
@@ -85,6 +99,7 @@ const QuickTour = (() => {
     },
     {
       target: '.card:has(> .dashboard-chart-header)',
+      compact: ['.dashboard-chart-header', '.dashboard-chart-view'],
       section: true,
       title: 'See how spending changes',
       description: 'Use the chart switch to compare monthly income and expenses or check spending by day this month.',
@@ -103,6 +118,7 @@ const QuickTour = (() => {
   let dock = '';
   let touchY = null;
   const gap = 12;
+  let targets = [];
 
   function visibleTarget(selector) {
     return [...document.querySelectorAll(selector)].find(element =>
@@ -110,9 +126,37 @@ const QuickTour = (() => {
     );
   }
 
+  function targetBounds(elements) {
+    if (elements.length === 0) return null;
+    const rects = elements.map(element => element.getBoundingClientRect());
+    const left = Math.min(...rects.map(rect => rect.left));
+    const top = Math.min(...rects.map(rect => rect.top));
+    const right = Math.max(...rects.map(rect => rect.right));
+    const bottom = Math.max(...rects.map(rect => rect.bottom));
+    return { left, top, right, bottom, height: bottom - top };
+  }
+
+  function chooseTargets(lesson, stage, requiredSpace) {
+    const full = visibleTarget(lesson.target);
+    if (!full) return [];
+    const rect = full.getBoundingClientRect();
+    const sideSpace = Math.max(rect.left - stage.left, stage.right - rect.right);
+    const verticalSpace = stage.height - requiredSpace - gap;
+    if (!lesson.compact || rect.height <= verticalSpace ||
+        (rect.height <= stage.height - gap * 2 && sideSpace >= panel.offsetWidth + gap * 2 + 5)) return [full];
+    let fallback = [full];
+    for (const selector of lesson.compact) {
+      const elements = [...document.querySelectorAll(selector)].filter(element => element.getClientRects().length);
+      if (elements.length === 0) continue;
+      fallback = elements;
+      if (targetBounds(elements).height <= verticalSpace) break;
+    }
+    return fallback;
+  }
+
   function placePanel() {
     const stage = dialog.getBoundingClientRect();
-    const target = visibleTarget(steps[step].target)?.getBoundingClientRect();
+    const target = targetBounds(targets);
     const [panelWidth, panelHeight] = [panel.offsetWidth, panel.offsetHeight];
     const clamp = (value, min, max) => Math.max(min, Math.min(value, max));
     const centerX = (stage.width - panelWidth) / 2;
@@ -182,13 +226,14 @@ const QuickTour = (() => {
     if (!dialog.open) return;
     if (event && dialog.classList.contains('is-moving')) return;
     const lesson = steps[step];
-    const target = visibleTarget(lesson.target);
+    const stage = dialog.getBoundingClientRect();
+    const requiredSpace = panel.offsetHeight + gap * 2 + 8;
+    targets = chooseTargets(lesson, stage, requiredSpace);
+    const target = targets[0];
     dock = '';
     if (target) {
       target.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' });
-      const stage = dialog.getBoundingClientRect();
-      const rect = target.getBoundingClientRect();
-      const requiredSpace = panel.offsetHeight + gap * 2 + 8;
+      const rect = targetBounds(targets);
       const sideSpace = Math.max(rect.left - stage.left, stage.right - rect.right);
       const scrollContainer = lesson.view ? byId(lesson.view) : window;
       if (sideSpace < panel.offsetWidth + gap * 2 + 5) {
@@ -198,12 +243,12 @@ const QuickTour = (() => {
         if (shortage > 0 && above < requiredSpace && above - shortage >= gap) {
           scrollContainer.scrollBy({ top: shortage, behavior: 'instant' });
         }
-        const positioned = target.getBoundingClientRect();
+        const positioned = targetBounds(targets);
         if (lesson.section && positioned.top - stage.top < requiredSpace &&
             stage.bottom - positioned.bottom < requiredSpace) {
           target.scrollIntoView({ block: 'start', inline: 'nearest', behavior: 'instant' });
           scrollContainer.scrollBy({ top: -gap, behavior: 'instant' });
-          const section = target.getBoundingClientRect();
+          const section = targetBounds(targets);
           const sectionTop = section.top - stage.top;
           const sectionBottom = section.bottom - stage.top;
           const spaceAboveCaption = Math.min(sectionBottom, stage.height - requiredSpace) - Math.max(0, sectionTop);
@@ -220,7 +265,7 @@ const QuickTour = (() => {
     if (dialog.classList.contains('is-moving')) return false;
     const lesson = steps[step];
     if (!lesson.section) return false;
-    const rect = visibleTarget(lesson.target)?.getBoundingClientRect();
+    const rect = targetBounds(targets);
     if (!rect) return false;
     const stage = dialog.getBoundingClientRect();
     const caption = panel.getBoundingClientRect();
@@ -272,7 +317,10 @@ const QuickTour = (() => {
 
     byId('quickTourProgress').textContent = `Step ${step + 1} of ${steps.length}`;
     title.textContent = lesson.title;
-    byId('quickTourDescription').textContent = lesson.description;
+    byId('quickTourCopy').textContent = lesson.description;
+    const shortcut = byId('quickTourShortcut');
+    shortcut.hidden = !lesson.shortcut;
+    shortcut.textContent = lesson.shortcut ? `Keyboard shortcut: ${lesson.shortcut}` : '';
     back.hidden = step === 0;
     next.textContent = step === steps.length - 1 ? 'Done' : 'Next';
     panel.scrollTop = 0;

@@ -181,6 +181,15 @@ body:has(#initialSetupModal[style*="block"]) #cloudSyncModal { z-index: 80; }
 }
 #quickTourTitle:focus { outline: none; }
 
+#quickTourShortcut:not([hidden]) {
+  display: block;
+  margin-top: 1.5em;
+}
+
+@media (max-width: 767px) {
+  #quickTourShortcut:not([hidden]) { display: none; }
+}
+
 #quickTourDescription {
   margin: 0;
   color: var(--text-secondary);

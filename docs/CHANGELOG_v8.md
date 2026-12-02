@@ -2,6 +2,11 @@
 
 Versioned features, bug fixes, and maintenance updates for Kaasi Beta, listed newest first. V8 development builds use `v7.<internal number>m` until the public V8 release. Earlier maintenance builds are in the [V7 changelog](v7%20Changelog/CHANGELOG_v7.md).
 
+## v7.618m
+
+- Use focused Quick Tour highlights when a full card and its tip cannot fit together.
+- Hide keyboard shortcut hints in the mobile Quick Tour.
+
 ## v7.617m
 
 - Add an optional default credit-card payment account for individual and bulk payments.
