@@ -2501,6 +2501,24 @@ function renderCreditCardSection() {
   }
 }
 
+function showCcPaymentAccountFallback(select) {
+  const defaultId = state.settings?.defaultCcPaymentAccountId;
+  if (!defaultId || Array.from(select.options).some(option => option.value === defaultId)) return;
+  const account = state.accounts.find(item => item.id === select.value);
+  if (!account) return;
+
+  const note = document.createElement("p");
+  note.id = `${select.id}Fallback`;
+  note.className = "text-sm text-gray-300 mt-2";
+  note.textContent = `Your default account is unavailable. ${account.name} was selected instead.`;
+  select.after(note);
+  select.setAttribute("aria-describedby", note.id);
+  select.addEventListener("change", () => {
+    note.remove();
+    select.removeAttribute("aria-describedby");
+  }, { once: true });
+}
+
 function updateCcSelectionControl(button, selecting) {
   const label = selecting ? "Cancel Selection" : "Select Multiple";
   button.innerHTML = `<i class="fas ${selecting ? "fa-times" : "fa-tasks"}" aria-hidden="true"></i><span>${selecting ? "Cancel" : "Select"}</span>`;
@@ -3059,6 +3077,7 @@ function openCcHistoryModal() {
       
       closeModal("formModal");
     });
+    showCcPaymentAccountFallback($("#ccMultiplePayAccount"));
     const expenseToggle = document.getElementById("logBulkCcPaymentAsExpense");
     expenseToggle.onchange = () => {
       const logExpenses = expenseToggle.checked;
@@ -4476,6 +4495,7 @@ function openPayCcItemForm(ccTransactionId) {
     handlePayCcItemSubmit
   );
   populateDropdowns();
+  showCcPaymentAccountFallback($("#modalCcPayFromAccount"));
 
   const logCcExpenseCheckbox = document.getElementById("logCcPaymentAsExpense");
   const ccCategoryGroupDiv = document.getElementById("ccPaymentCategoryGroup");
