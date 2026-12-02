@@ -428,6 +428,8 @@ const Subscriptions = (() => {
   function scheduleReminder() {
     clearTimeout(reminderTimer);reminderTimer=setTimeout(()=>perform(reminder),1800);
   }
+  // The sandbox uses the dashboard renderer without payment or reminder handlers.
+  if (document.documentElement?.hasAttribute?.('data-quick-tour-demo')) return {render: renderNotice};
   document.addEventListener('click',event=>{
     const results=document.getElementById('subServiceResults');
     if(results && event.target.id!=='subName' && !event.target.closest('#subBrandArea')){results.hidden=true;const name=document.getElementById('subName');name?.setAttribute('aria-expanded','false');name?.removeAttribute('aria-activedescendant');}

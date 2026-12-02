@@ -46,6 +46,12 @@ const QuickTour = (() => {
       description: 'Choose Daily Note to add context to a date, even on a day with no transactions. You can edit the note later from All Transactions.',
     },
     {
+      target: '#upcomingPaymentsNotice',
+      section: true,
+      title: 'Check upcoming payments',
+      description: 'See which subscriptions and debts are due soon.\n\nOverdue payments stay visible until you record them as paid.',
+    },
+    {
       target: '#balanceOverviewCard',
       section: true,
       title: 'See what’s available',

@@ -69,6 +69,14 @@ function createQuickTourSampleState(today = new Date()) {
     remainingAmount: 2400,
     dueDate: calendarDate(new Date(year, month, day + 5)),
   }];
+  sample.subscriptions = [
+    { id: 'demo-spotify', name: 'Spotify', amount: 1269, serviceId: 'spotify', icon: 'letter', nextDueDate: calendarDate(new Date(year, month, day + 2)) },
+    { id: 'demo-gym', name: 'Gym Membership', amount: 5000, serviceId: 'custom', icon: 'gym', nextDueDate: calendarDate(new Date(year, month, day - 2)) },
+  ].map(subscription => ({
+    status: 'active', frequency: 'monthly', method: 'bank', account: 'cash',
+    category: 'Subscriptions & Memberships', ...subscription,
+  }));
+  sample.subscriptionOccurrences = [];
   sample.receivables = [{
     id: "demo-receivable",
     type: "cash",

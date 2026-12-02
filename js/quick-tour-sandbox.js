@@ -28,7 +28,7 @@ const QuickTourSandbox = (() => {
 
   // Only the renderers and this guide run in the frame. App startup, storage,
   // cloud, analytics and payment controllers are intentionally absent.
-  const scripts = ['globals', 'charts', 'ui', 'features', 'quick-tour'].map(name =>
+  const scripts = ['globals', 'charts', 'ui', 'features', 'subscription-assets', 'subscription-services', 'subscriptions', 'quick-tour'].map(name =>
     document.querySelector(`script[src^="js/${name}.js?"]`).outerHTML
   );
   scripts.unshift(document.querySelector('script[src*="/chart.js@"]').outerHTML);
