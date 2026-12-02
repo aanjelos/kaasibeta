@@ -139,7 +139,7 @@ body:has(#initialSetupModal[style*="block"]) #cloudSyncModal { z-index: 80; }
 @media (max-width: 500px) { .onboard-replay { align-items: flex-start; flex-direction: column; } .onboard-replay .btn { width: 100%; justify-content: center; } }
 
 #quickTour {
-  --quick-tour-dim: rgba(0, 0, 0, .56);
+  --quick-tour-dim: rgba(0, 0, 0, .62);
   position: fixed;
   inset: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px)
     env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
@@ -210,6 +210,7 @@ body:has(#initialSetupModal[style*="block"]) #cloudSyncModal { z-index: 80; }
   color: var(--text-secondary);
   font-size: .9375rem;
   line-height: 1.5;
+  white-space: pre-line;
 }
 
 .quick-tour-exit {

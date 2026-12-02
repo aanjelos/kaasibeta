@@ -22,21 +22,21 @@ const QuickTour = (() => {
       section: true,
       entryType: 'expense',
       title: 'Record an expense',
-      description: 'You’re viewing sample data. Your saved records are safe. To record spending, choose Expense, then enter the amount, paying account, description, category and date.',
+      description: 'You’re viewing sample data. Your saved records are safe.\n\nChoose Expense for money you spend. Enter the amount, paying account, description, category and date.\n\nKeyboard shortcut: −',
     },
     {
       target: '#addTransactionCard',
       section: true,
       entryType: 'income',
       title: 'Record income',
-      description: 'Choose Income for money you receive, such as your salary. Enter the amount, the account that received it, a description and the date.',
+      description: 'Choose Income for money you receive, such as your salary.\n\nEnter the amount, receiving account, description and date.\n\nKeyboard shortcut: +',
     },
     {
       target: '#addTransactionCard',
       section: true,
       entryType: 'transfer',
       title: 'Move money between accounts',
-      description: 'Choose the source and destination accounts. For an ATM withdrawal, move money from your bank to Cash. For a deposit, move it from Cash to your bank. Only a transfer fee counts as spending.',
+      description: 'Choose the account money leaves and the account it goes into. Only a transfer fee counts as spending.\n\nATM withdrawal: Bank → Cash. Cash deposit: Cash → Bank.\n\nKeyboard shortcut: T',
     },
     {
       target: '#addTransactionCard',
@@ -75,7 +75,7 @@ const QuickTour = (() => {
       section: true,
       optional: true,
       title: 'Keep track of what’s due',
-      description: 'Track money you owe, money owed to you, regular subscriptions and installment plans here. Upcoming Payments shows reminders when a payment is approaching.',
+      description: 'Use I Owe for debts and Owes Me for money someone owes you.\n\nTrack subscriptions and installments here too. Upcoming Payments shows reminders as due dates approach.',
     },
     {
       target: '.card:has(> .dashboard-chart-header)',

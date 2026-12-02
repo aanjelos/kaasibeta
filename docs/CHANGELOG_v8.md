@@ -2,6 +2,10 @@
 
 Versioned features, bug fixes, and maintenance updates for Kaasi Beta, listed newest first. V8 development builds use `v7.<internal number>m` until the public V8 release. Earlier maintenance builds are in the [V7 changelog](v7%20Changelog/CHANGELOG_v7.md).
 
+## v7.609m
+
+- Darken the Quick Tour backdrop and break up longer instructions. Add relevant desktop shortcuts.
+
 ## v7.608m
 
 - Share Add Entry layout between the live dashboard and Quick Tour. Add separate expense, income, transfer and Daily Note steps and darken the spotlight backdrop slightly.
