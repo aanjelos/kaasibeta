@@ -20,8 +20,30 @@ const QuickTour = (() => {
     {
       target: '#addTransactionCard',
       section: true,
-      title: 'Start with Add Entry',
-      description: 'This tour uses sample data. Your records are safe. In Add Entry, choose Expense, Income, Transfer or Daily Note. For an expense, enter the amount, account, description, category and date.',
+      entryType: 'expense',
+      title: 'Record an expense',
+      description: 'You’re viewing sample data. Your saved records are safe. To record spending, choose Expense, then enter the amount, paying account, description, category and date.',
+    },
+    {
+      target: '#addTransactionCard',
+      section: true,
+      entryType: 'income',
+      title: 'Record income',
+      description: 'Choose Income for money you receive, such as your salary. Enter the amount, the account that received it, a description and the date.',
+    },
+    {
+      target: '#addTransactionCard',
+      section: true,
+      entryType: 'transfer',
+      title: 'Move money between accounts',
+      description: 'Choose the source and destination accounts. For an ATM withdrawal, move money from your bank to Cash. For a deposit, move it from Cash to your bank. Only a transfer fee counts as spending.',
+    },
+    {
+      target: '#addTransactionCard',
+      section: true,
+      entryType: 'note',
+      title: 'Add a Daily Note',
+      description: 'Choose Daily Note to add context to a date, even on a day with no transactions. You can edit the note later from All Transactions.',
     },
     {
       target: '#balanceOverviewCard',
@@ -59,7 +81,7 @@ const QuickTour = (() => {
       target: '.card:has(> .dashboard-chart-header)',
       section: true,
       title: 'See how spending changes',
-      description: 'Use the chart switch to compare monthly income and expenses over the past year or check spending by day this month.',
+      description: 'Use the chart switch to compare monthly income and expenses or check spending by day this month.',
     },
     {
       target: settingsControl,
@@ -213,6 +235,8 @@ const QuickTour = (() => {
   function showStep(index) {
     step = index;
     const lesson = steps[step];
+    byId('transactionType').value = lesson.entryType || 'expense';
+    updateMainEntryLayout({ demo: true });
     if (lesson.view && !showingHistory) {
       openMonthlyView({ trackHistory: false });
       byId(historyModal).scrollTop = 0;

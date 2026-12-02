@@ -23,7 +23,7 @@ const QuickTourSandbox = (() => {
   }
   const tour = document.getElementById('quickTour').outerHTML;
   const stylesheets = [...document.querySelectorAll('head link[rel="stylesheet"]')]
-    .filter(link => ['style.css', 'onboarding.css', 'tailwind.css', 'all.min.css'].includes(new URL(link.href).pathname.split('/').pop()))
+    .filter(link => new URL(link.href).origin === origin || new URL(link.href).hostname === 'cdnjs.cloudflare.com')
     .map(link => link.outerHTML).join('');
 
   // Only the renderers and this guide run in the frame. App startup, storage,
