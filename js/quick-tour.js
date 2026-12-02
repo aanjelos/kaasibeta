@@ -171,15 +171,16 @@ const QuickTour = (() => {
   }
 
   function schedulePlacement() {
-    if (!dialog.open || frame) return;
+    if (!dialog.open || frame || dialog.classList.contains('is-moving')) return;
     frame = requestAnimationFrame(() => {
       frame = 0;
       if (dialog.open) placePanel();
     });
   }
 
-  function revealTarget() {
+  function revealTarget(event) {
     if (!dialog.open) return;
+    if (event && dialog.classList.contains('is-moving')) return;
     const lesson = steps[step];
     const target = visibleTarget(lesson.target);
     dock = '';
@@ -216,6 +217,7 @@ const QuickTour = (() => {
   }
 
   function scrollSection(delta) {
+    if (dialog.classList.contains('is-moving')) return false;
     const lesson = steps[step];
     if (!lesson.section) return false;
     const rect = visibleTarget(lesson.target)?.getBoundingClientRect();
@@ -238,7 +240,10 @@ const QuickTour = (() => {
     closeModal(historyModal, { trackHistory: false });
   }
 
-  function showStep(index) {
+  async function showStep(index) {
+    if (dialog.classList.contains('is-moving')) return;
+    const moving = dialog.open && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (moving) dialog.classList.add('is-moving');
     step = index;
     const lesson = steps[step];
     byId('transactionType').value = lesson.entryType || 'expense';
@@ -254,6 +259,13 @@ const QuickTour = (() => {
       clear.disabled = false;
       renderMonthlyDetails(today.getMonth(), today.getFullYear(), new Set(), false, 'groceries', true);
       showingHistory = true;
+      if (moving) {
+        const historyView = byId(historyModal);
+        await new Promise(resolve => requestAnimationFrame(resolve));
+        const animations = historyView.getAnimations?.().filter(animation =>
+          animation.effect?.getTiming().iterations !== Infinity) || [];
+        await Promise.allSettled(animations.map(animation => animation.finished));
+      }
     } else if (!lesson.view) {
       closeHistory();
     }
@@ -265,7 +277,24 @@ const QuickTour = (() => {
     next.textContent = step === steps.length - 1 ? 'Done' : 'Next';
     panel.scrollTop = 0;
     if (!dialog.open) dialog.showModal();
+    const scrollContainer = lesson.view ? byId(lesson.view) : window;
+    const position = () => lesson.view ? scrollContainer.scrollTop : window.scrollY;
+    const from = position();
     revealTarget();
+    const destination = position();
+    if (moving && Math.abs(from - destination) > 1) {
+      scrollContainer.scrollTo({ top: from, behavior: 'instant' });
+      scrollContainer.scrollTo({ top: destination, behavior: 'smooth' });
+      await new Promise(resolve => {
+        const deadline = performance.now() + 1200;
+        function check(now) {
+          if (Math.abs(position() - destination) <= 1 || now >= deadline) resolve();
+          else requestAnimationFrame(check);
+        }
+        requestAnimationFrame(check);
+      });
+    }
+    dialog.classList.remove('is-moving');
     placePanel();
     title.focus({ preventScroll: true });
   }

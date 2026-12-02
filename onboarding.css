@@ -158,6 +158,8 @@ body:has(#initialSetupModal[style*="block"]) #cloudSyncModal { z-index: 80; }
 #quickTour:not([open]) { display: none; }
 #quickTour::backdrop { background: transparent; }
 #quickTour.has-spotlight { background: transparent; }
+#quickTour.is-moving { background: var(--quick-tour-dim); }
+#quickTour.is-moving :is(#quickTourSpotlight, #quickTourPanel) { visibility: hidden; }
 
 #quickTourSpotlight {
   position: absolute;

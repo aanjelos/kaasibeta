@@ -2,6 +2,10 @@
 
 Versioned features, bug fixes, and maintenance updates for Kaasi Beta, listed newest first. V8 development builds use `v7.<internal number>m` until the public V8 release. Earlier maintenance builds are in the [V7 changelog](v7%20Changelog/CHANGELOG_v7.md).
 
+## v7.611m
+
+- Scroll to the next Quick Tour section before revealing its tip and wait for the normal All Transactions opening behavior.
+
 ## v7.610m
 
 - Add sample subscriptions and a due-soon debt to the Quick Tour’s Upcoming Payments step.
