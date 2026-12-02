@@ -228,20 +228,27 @@ body:has(#initialSetupModal[style*="block"]) #cloudSyncModal { z-index: 80; }
   border: 0;
 }
 
-#quickTourSandbox.is-pending:has(.quick-tour-loading[hidden]),
-#quickTourSandbox.is-pending:has(.quick-tour-loading[hidden])::backdrop {
+#quickTourSandbox.is-pending,
+#quickTourSandbox.is-pending::backdrop {
   background: transparent;
 }
 
 .quick-tour-loading {
   position: absolute;
-  inset: 0;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: min(22rem, calc(100% - 32px));
   display: grid;
   place-content: center;
   justify-items: center;
   gap: 16px;
   padding: 24px;
   text-align: center;
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  box-shadow: 0 12px 40px var(--shadow-color);
 }
 
 .quick-tour-demo-label {

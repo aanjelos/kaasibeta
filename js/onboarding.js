@@ -142,12 +142,14 @@ const Onboarding = (() => {
   }
 
   function leaveSetup(takeTour) {
+    if (takeTour) {
+      QuickTourSandbox.open({ onExit: () => leaveSetup(false) });
+      return;
+    }
     const connectCloud = pendingCloudSetup;
     pendingCloudSetup = false;
     const continueToApp = () => {
-      const afterTour = connectCloud ? () => openCloudSyncSettings() : null;
-      if (takeTour) QuickTourSandbox.open({ onExit: afterTour });
-      else afterTour?.();
+      if (connectCloud) openCloudSyncSettings();
     };
     if (history.state?.modalId === 'initialSetupModal') {
       window.addEventListener('popstate', () => setTimeout(continueToApp, 0), { once: true });

@@ -41,7 +41,7 @@ const QuickTourSandbox = (() => {
     clearTimeout(loadingDelay);
     frame?.remove();
     frame = null;
-    loading.hidden = false;
+    loading.hidden = true;
   }
 
   function exit() {
@@ -52,7 +52,7 @@ const QuickTourSandbox = (() => {
   }
 
   function finish(completed = false) {
-    const continueSetup = afterExit;
+    const continueSetup = shell.classList.contains('is-pending') ? null : afterExit;
     exit();
     if (completed) {
       trackFeatureEvent('tutorial_completed');
@@ -95,6 +95,7 @@ const QuickTourSandbox = (() => {
     timeout = setTimeout(() => {
       closeFrame();
       status.textContent = 'The Quick Tour couldn’t load. Close this window and try again.';
+      loading.hidden = false;
     }, 12000);
   }
 
@@ -113,6 +114,7 @@ const QuickTourSandbox = (() => {
     if (event.data === 'kaasi-quick-tour-error') {
       closeFrame();
       status.textContent = 'The Quick Tour couldn’t load. Close this window and try again.';
+      loading.hidden = false;
     }
     if (event.data === 'kaasi-quick-tour-ready') {
       clearTimeout(timeout);
