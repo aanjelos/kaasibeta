@@ -11,7 +11,7 @@ $ErrorActionPreference = 'Stop'
 $repoRoot = Split-Path -Parent $PSScriptRoot
 $graphPath = Join-Path $repoRoot 'graphify-out\graph.json'
 if (-not (Test-Path -LiteralPath $graphPath)) {
-    throw 'Graph missing. Use the Graphify skill to build code and documents with .graphifyignore exclusions.'
+    throw 'Graph missing. Use the Graphify skill to build the code graph with .graphifyignore exclusions.'
 }
 if ($Action -eq 'status') {
     $graph = Get-Content -LiteralPath $graphPath -Raw | ConvertFrom-Json

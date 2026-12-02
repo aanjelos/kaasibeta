@@ -20,12 +20,11 @@ node_modules/
 kaasi-android/
 graphify-out/
 tools/graphify.ps1
-docs/audits/
-docs/dev previews/
-docs/dev screenshots/
-docs/v6 Changelog/
+docs/
+*.md
+*.txt
 
-# Generated assets and media: this graph covers code and documents.
+# Generated assets and media are excluded from the code graph.
 tailwind.css
 app-shell.json
 package-lock.json
