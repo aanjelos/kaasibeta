@@ -2538,6 +2538,10 @@ footer a[href^="https://kaasi.com.lk"]:hover
 .cc-payment-amount-label, .cc-payment-category-label { display: block; margin-top: 10px; font-size: .85rem; }
 .cc-payment-amount-label input, .cc-payment-category-label select { display: block; width: 100%; margin-top: 5px; min-height: 44px; }
 .cc-payment-category-label[hidden] { display: none; }
+@media (max-width: 767px) {
+  .cc-payment-fields { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  #dynamicForm > div:has(> #bulkCcItemsHeading) { max-height: 46dvh; }
+}
 .cc-payment-summary { display: flex; gap: 16px; justify-content: space-between; background: var(--bg-tertiary); padding: 14px; border-radius: 10px; margin: 12px 0; }
 .cc-payment-summary span { min-width: 0; font-size: .8rem; color: var(--text-secondary); }
 .cc-payment-summary strong { display: block; color: var(--text-primary); font-size: 1rem; margin-top: 4px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
