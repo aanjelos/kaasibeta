@@ -2,6 +2,7 @@
  * version upgrade. Earned awards and their dates are portable. */
 const Milestones = (() => {
   const definitions = [
+    ['quick_tour','Quick Tour Complete','Finish the Quick Tour.','compass','Getting Started',1,'tutorial_completed'],
     ['first_record','First Record','Record an income or expense.','receipt','Getting Started',1,'records'],
     ['first_income','Money In','Record your first income.','coins','Getting Started',1,'income'],
     ['first_expense','First Expense','Record your first expense.','shopping-bag','Getting Started',1,'expense'],

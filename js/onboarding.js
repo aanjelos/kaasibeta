@@ -1,14 +1,7 @@
-/* First-run setup and replayable, data-free tutorial. No draft is persisted. */
+/* First-run setup. The draft is saved only on successful completion. */
 const Onboarding = (() => {
   const steps = ['welcome', 'accounts', 'card', 'categories', 'finish'];
-  const lessons = [
-    { icon: 'receipt', title: 'Record a transaction', body: 'Try an expense, income or transfer. Transfers move money between your own accounts, including ATM withdrawals and cash deposits.', practice: 'transaction' },
-    { icon: 'calculator', title: 'Calculate in the amount field', body: 'Tap the calculator icon, enter a calculation and press =. You can also type an expression and press Enter or Tab.', calculator: true },
-    { icon: 'calendar-alt', title: 'Look back at your money', body: 'Open All Transactions to move between months, search, and see the details behind each entry.' },
-    { icon: 'hand-holding-usd', title: 'Keep track of what is owed', body: 'I Owe is for money you need to pay back. Owes Me is for money someone needs to return to you.' },
-    { icon: 'compass', title: 'Explore when you are ready', body: 'Set budgets, track installments and subscriptions, or add a PIN in Settings. Milestones show what you have yet to discover. Your data stays on this device until you export or connect cloud sync.' }
-  ];
-  let step = 0, lesson = 0, draft = null, saving = false, tutorialFromSetup = false, returning = false, pendingCloudSetup = false, welcomeAnimated = false;
+  let step = 0, draft = null, saving = false, returning = false, pendingCloudSetup = false, welcomeAnimated = false;
   const $o = id => document.getElementById(id);
   const modal = () => $o('initialSetupModal');
   const shell = () => modal().querySelector('.modal-content');
@@ -126,9 +119,7 @@ const Onboarding = (() => {
       if (typeof Milestones !== 'undefined') Milestones.baseline(state);
       initializeUI(true);
       pendingCloudSetup = draft.connectCloud;
-      tutorialFromSetup = true;
-      lesson = -1;
-      renderTutorial();
+      renderSetupComplete();
     } catch(error) { if (!error.kaasiSaveFailure) showNotification(`Setup could not be saved: ${error.message}`,'error'); if (button) {button.disabled=false;button.textContent='Finish Setup';} }
     finally { saving = false; }
   }
@@ -142,81 +133,33 @@ const Onboarding = (() => {
     } catch(error) { showNotification(`Import failed: ${error.message}`,'error',10000); }
     finally { event.target.value = ''; }
   }
-  function tutorialMarkup() {
-    const item = lessons[lesson];
-    if (lesson < 0) {
-      const sandboxChoice = tutorialFromSetup && !pendingCloudSetup && typeof QuickTourSandbox !== 'undefined' && QuickTourSandbox.open
-        ? choice('compass','Start Quick Tour','Look around with sample data. The balances and settings you just saved stay as they are.','tour-sandbox',true)
-        : '';
-      return header('Would you like a tour?', 'A few short examples to help you find your way. Nothing in the tour is saved.',0,lessons.length+1) + `<div class="onboard-tour-choice">${sandboxChoice}${choice('play-circle','Show Me Around','A short guided tour with safe practice examples.','tour-start',!sandboxChoice)}${choice('forward','I’ll Explore Myself','Open the dashboard now. You can replay this later in About & Support.','tour-close')}</div>`;
-    }
-    const demoMonths = Array.from({length:3},(_,index)=>{ const date=new Date(); date.setDate(1); date.setMonth(date.getMonth()-index); return date.toLocaleString('en-US',{month:'long'}); });
-    const accounts=state.accounts.filter(a=>!a.hidden);
-    const amountField=`<label class="onboard-field"><span>Amount (LKR)</span><div class="onboard-amount"><input id="onboardCalc" class="calc-amount" inputmode="decimal" placeholder="e.g. 250.00"><button type="button" class="calc-toggle-btn" tabindex="-1" aria-label="Show calculator"><i class="fas fa-calculator"></i></button></div></label>`;
-    const accountOptions=accounts.map(a=>`<option value="${safe(a.id)}">${safe(a.name)}</option>`).join('');
-    const practice=item.calculator
-      ? `<div class="onboard-practice onboard-calculator-practice">${amountField}<output id="onboardCalcResult" aria-live="polite"></output></div>`
-      : `<div class="onboard-practice"><span>Practice only · Nothing here is saved</span><label class="onboard-field"><span>Type</span><select id="tourType"><option value="expense">Expense</option><option value="income">Income</option>${accounts.length>1?'<option value="transfer">Transfer</option>':''}</select></label>${amountField}<label class="onboard-field" id="tourFromLabel"><span>Account</span><select id="tourAccount">${accountOptions}</select></label><label class="onboard-field" id="tourToLabel" hidden><span>To Account</span><select id="tourToAccount">${accountOptions}</select></label><label class="onboard-field"><span>Description</span><input id="tourDescription" placeholder="e.g. Lunch"></label><label class="onboard-field" id="tourCategoryLabel"><span>Category</span><select id="tourCategory"><option value="">Select Category</option>${state.categories.slice().sort(compareCategoryNames).map(c=>`<option>${safe(c)}</option>`).join('')}</select></label><label class="onboard-field"><span>Date</span><input id="tourDate" type="date" value="${getCurrentDateString()}"></label><button type="button" class="btn btn-primary" data-action="practice-save">Try Adding Transaction</button><output id="onboardCalcResult" aria-live="polite"></output></div>`;
-    const previews = {
-      2: `<div class="onboard-demo"><div class="onboard-demo-title">All Transactions <small>Example only</small></div><div class="onboard-demo-tabs">${demoMonths.map((month,index)=>`<button type="button" class="${index===0?'selected':''}" data-demo="month" data-index="${index}">${month}</button>`).join('')}</div><label class="onboard-field"><span>Search this month</span><input id="onboardDemoSearch" placeholder="Search description or amount…"></label><div id="onboardDemoRows"><div class="onboard-demo-row expense" data-search="lunch"><span>Lunch<small>Cash · Food</small></span><strong>−LKR 500.00</strong></div><div class="onboard-demo-row income" data-search="salary"><span>Salary<small>Bank · Income</small></span><strong>+LKR 45,000.00</strong></div></div></div>`,
-      3: '<div class="onboard-demo"><div class="onboard-demo-title">Debts & Receivables</div><div class="onboard-demo-tabs"><button type="button" class="selected" data-demo="owed" data-kind="debt">I Owe</button><button type="button" data-demo="owed" data-kind="receivable">Owes Me</button></div><div class="onboard-demo-row" id="onboardOwedRow"><span>Friend · Dinner<small>Money to pay back</small></span><strong>Pay</strong></div></div>',
-      4: '<div class="onboard-demo"><div class="onboard-demo-title">More when you need it</div><div class="onboard-demo-row"><span>Budgets<small>Set monthly spending limits</small></span><i class="fas fa-chart-pie" aria-hidden="true"></i></div><div class="onboard-demo-row"><span>Subscriptions<small>Keep an eye on renewals</small></span><i class="fas fa-calendar-check" aria-hidden="true"></i></div><div class="onboard-demo-row"><span>Settings<small>Backups, PIN and appearance</small></span><i class="fas fa-cog" aria-hidden="true"></i></div></div>'
-    };
-    return header(item.title,item.body,lesson+1,lessons.length+1) + `<div class="onboard-lesson">${item.practice||item.calculator?practice:previews[lesson]}</div><nav class="onboard-footer"><button type="button" class="btn btn-secondary" data-action="tour-back">Back</button><button type="button" class="btn btn-primary" data-action="tour-next">${lesson === lessons.length-1 ? 'Finish Tour' : 'Next'} <i class="fas fa-arrow-right" aria-hidden="true"></i></button></nav><button type="button" class="onboard-skip" data-action="tour-close">Skip Tour</button>`;
+  function renderSetupComplete() {
+    const startTour = typeof QuickTourSandbox !== 'undefined' && QuickTourSandbox.open
+      ? choice('compass','Start Quick Tour','Explore Kaasi with sample data.','tour-sandbox')
+      : '';
+    shell().innerHTML = `<div class="onboard-layout"><main class="onboard-main"><div class="onboard-panel"><div class="onboard-title"><h1>You’re ready to go</h1></div><div class="onboard-choices">${startTour}${choice('forward','Go to Dashboard','Replay the Quick Tour anytime from About & Support.','setup-close')}</div></div></main></div>`;
+    shell().focus({preventScroll:true});
   }
-  function renderTutorial() {
-    const root = tutorialFromSetup ? shell() : $o('kaasiTutorialModal').querySelector('.modal-content');
-    root.innerHTML = `<div class="onboard-layout"><main class="onboard-main"><div class="onboard-panel ${lesson >= 0 ? 'is-entering' : ''}"><div class="onboard-step-brand"><img src="img/LogoType.svg" alt="Kaasi"><span>Practice stays in the tour.</span></div>${tutorialMarkup()}</div></main></div>`;
-    root.querySelector('.onboard-main').scrollTop=0;
-    root.focus({preventScroll:true});
-  }
-  function updateTourType() {
-    const type=$o('tourType')?.value;
-    if (!type) return;
-    $o('tourCategoryLabel').hidden=type!=='expense';
-    $o('tourToLabel').hidden=type!=='transfer';
-    $o('tourFromLabel').querySelector('span').textContent=type==='transfer'?'From Account':'Account';
-    const to=$o('tourToAccount');
-    if (to) [...to.options].forEach(option=>{option.disabled=option.value===$o('tourAccount').value;});
-    if (type==='transfer' && to?.selectedOptions[0]?.disabled) to.selectedIndex=[...to.options].findIndex(option=>!option.disabled);
-  }
-  function closeTour(completed = false) {
-    const id = tutorialFromSetup ? 'initialSetupModal' : 'kaasiTutorialModal';
-    tutorialFromSetup = false; lesson = 0;
-    const openCloud = pendingCloudSetup;
+
+  function leaveSetup(takeTour) {
+    const connectCloud = pendingCloudSetup;
     pendingCloudSetup = false;
-    // closeModal moves back through modal history; wait until that finishes
-    // before opening Settings so its new history entry is not undone.
-    if (openCloud && history.state?.modalOpen) {
-      window.addEventListener('popstate', () => openCloudSyncSettings(), {once:true});
+    const continueToApp = () => {
+      const afterTour = connectCloud ? () => openCloudSyncSettings() : null;
+      if (takeTour) QuickTourSandbox.open({ onExit: afterTour });
+      else afterTour?.();
+    };
+    if (history.state?.modalId === 'initialSetupModal') {
+      window.addEventListener('popstate', () => setTimeout(continueToApp, 0), { once: true });
+      closeModal('initialSetupModal');
+    } else {
+      closeModal('initialSetupModal');
+      continueToApp();
     }
-    closeModal(id);
-    if (completed) {
-      trackFeatureEvent('tutorial_completed');
-      showNotification('Tour complete. Welcome to Kaasi!','success');
-    }
-    if (openCloud && !history.state?.modalOpen) openCloudSyncSettings();
   }
+
   function onClick(event) {
-    const target = event.target.closest('[data-action],[data-demo]'); if (!target) return;
-    if (target.dataset.demo) {
-      target.parentElement.querySelectorAll('button').forEach(b => b.classList.toggle('selected',b===target));
-      if (target.dataset.demo === 'owed') {
-        const row = $o('onboardOwedRow');
-        row.innerHTML = target.dataset.kind === 'debt' ? '<span>Friend · Dinner<small>Money to pay back</small></span><strong>Pay</strong>' : '<span>Shared purchase<small>Money owed to you</small></span><strong>Receive</strong>';
-      }
-      if (target.dataset.demo === 'month') {
-        const examples = [
-          [['Lunch','Cash · Food','−LKR 500.00'],['Salary','Bank · Income','+LKR 45,000.00']],
-          [['Groceries','Cash · Food','−LKR 1,200.00'],['Income','Bank · Income','+LKR 35,000.00']],
-          [['Coffee','Cash · Food','−LKR 450.00'],['Refund','Bank · Income','+LKR 1,000.00']]
-        ];
-        $o('onboardDemoRows').innerHTML = examples[Number(target.dataset.index)].map(([name,detail,amount])=>`<div class="onboard-demo-row ${amount.startsWith('+') ? 'income' : 'expense'}" data-search="${name.toLowerCase()}"><span>${name}<small>${detail}</small></span><strong>${amount}</strong></div>`).join('');
-        const query=$o('onboardDemoSearch').value.trim().toLowerCase();
-        target.closest('.onboard-demo').querySelectorAll('[data-search]').forEach(row=>{row.hidden=!row.dataset.search.includes(query);});
-      }
-      return;
-    }
+    const target = event.target.closest('[data-action]'); if (!target) return;
     const action = target.dataset.action;
     if (action === 'return') { returning=true; render(true); }
     else if (action === 'welcome-back') { returning=false; render(true); }
@@ -230,30 +173,9 @@ const Onboarding = (() => {
     else if (action === 'file') $o('setupImportInput').click();
     else if (action === 'signin') { appPreferences.setItem('onboardingCloudRestoreIntent','true'); signInWithGoogle(); }
     else if (action === 'cloud') manualCloudTransfer('cloud',{initialRestore:true});
-    else if (action === 'tour-sandbox') {
-      if (history.state?.modalId === 'initialSetupModal') {
-        window.addEventListener('popstate', () => setTimeout(QuickTourSandbox.open, 0), { once: true });
-        closeTour(false);
-      } else {
-        closeTour(false);
-        QuickTourSandbox.open();
-      }
-    }
-    else if (action === 'tour-start') {lesson=0;renderTutorial();}
-    else if (action === 'tour-close') closeTour(false);
-    else if (action === 'tour-next') {if(lesson===lessons.length-1)closeTour(true);else {lesson++;renderTutorial();}}
-    else if (action === 'tour-back') {lesson=Math.max(0,lesson-1);renderTutorial();}
-    else if (action === 'practice-save') {
-      const amount=$o('onboardCalc'); calculatePractice();
-      const type=$o('tourType').value, feedback=$o('onboardCalcResult');
-      if(!Number.isFinite(parseAmountValue(amount.value))||parseAmountValue(amount.value)<=0) feedback.textContent='Enter an amount to try this.';
-      else if(type==='expense'&&!$o('tourCategory').value) feedback.textContent='Choose a category for this expense.';
-      else if(!$o('tourDescription').value.trim()) feedback.textContent='Add a short description to try this.';
-      else if(type==='transfer'&&$o('tourAccount').value===$o('tourToAccount').value) feedback.textContent='Choose two different accounts.';
-      else feedback.textContent='Nice work! This practice entry was not saved.';
-    }
+    else if (action === 'tour-sandbox') leaveSetup(true);
+    else if (action === 'setup-close') leaveSetup(false);
   }
-  function calculatePractice() { const field=$o('onboardCalc'); if(!field)return; const result=evaluateMathExpression(field.value); if(result!==null) { field.value=formatAmountInputResult(result,field.value); $o('onboardCalcResult').textContent=''; } }
   function loadOnboardingFont() {
     if ($o('onboardingFont')) return;
     const stylesheet = document.createElement('link');
@@ -273,21 +195,12 @@ const Onboarding = (() => {
       root.addEventListener('change',event=>{
         if(event.target.id==='onboardCcEnabled') {collect();$o('onboardCcFields').hidden=!draft.ccEnabled;}
         if(event.target.id==='onboardPinEnabled') {collect();$o('onboardPinFields').hidden=!draft.pinEnabled;}
-        if(['tourType','tourAccount'].includes(event.target.id)) updateTourType();
       });
-      root.addEventListener('keydown',event=>{if(event.key==='Enter'&&event.target.id==='onboardNewCategory'){event.preventDefault();root.querySelector('[data-action="add-category"]').click();}else if(event.target.id==='onboardCalc'&&['Tab','Enter','='].includes(event.key)){if(event.key!=='Tab')event.preventDefault();calculatePractice();}});
-      root.addEventListener('input',event=>{if(event.target.id==='onboardDemoSearch'){const query=event.target.value.trim().toLowerCase();root.querySelectorAll('[data-search]').forEach(row=>{row.hidden=!row.dataset.search.includes(query);});}});
+      root.addEventListener('keydown',event=>{if(event.key==='Enter'&&event.target.id==='onboardNewCategory'){event.preventDefault();root.querySelector('[data-action="add-category"]').click();}});
       root.dataset.onboardingBound='true';
     }
     render();root.style.display='block';updateBodyScrollState();displayAppVersion();
   }
-  function openTutorial() {
-    if(!state?.settings?.initialSetupDone) return;
-    loadOnboardingFont();
-    const root=$o('kaasiTutorialModal');
-    if(!root.dataset.onboardingBound){root.addEventListener('click',onClick);root.addEventListener('change',event=>{if(['tourType','tourAccount'].includes(event.target.id))updateTourType();});root.addEventListener('keydown',event=>{if(event.target.id==='onboardCalc'&&['Tab','Enter','='].includes(event.key)){if(event.key!=='Tab')event.preventDefault();calculatePractice();}});root.addEventListener('input',event=>{if(event.target.id==='onboardDemoSearch'){const query=event.target.value.trim().toLowerCase();root.querySelectorAll('[data-search]').forEach(row=>{row.hidden=!row.dataset.search.includes(query);});}});root.dataset.onboardingBound='true';}
-    tutorialFromSetup=false;lesson=-1;renderTutorial();openModalHelper('kaasiTutorialModal');
-  }
   function openReturning() { open(); step = 0; returning = true; render(); }
-  return {open,openReturning,openTutorial,hasSavedRecords:() => hasSavedRecords(state)};
+  return {open,openReturning,hasSavedRecords:() => hasSavedRecords(state)};
 })();

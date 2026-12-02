@@ -37,15 +37,13 @@ function onboarding(fail=false) {
   c.navigator={};c.addEventListener=()=>{};c.window=c;vm.createContext(c);vm.runInContext(globals,c);
   c.saveData=async value=>{if(fail)throw Error('save failed');c.candidate=value;vm.runInContext('state=candidate',c);};
   let source=fs.readFileSync('js/onboarding.js','utf8');
-  source=source.replace('return {open,openReturning,openTutorial,','return {finish,closeTour,setDraft:value=>{draft=value;},open,openReturning,openTutorial,');
+  source=source.replace('return {open,openReturning,','return {finish,setDraft:value=>{draft=value;},open,openReturning,');
   vm.runInContext(source+'\nthis.o=Onboarding;state=getDefaultState();',c);
   c.o.setDraft({accounts:[{id:'cash',name:'Private account',balance:'123.45'}],categories:['Other'],ccEnabled:false,pinEnabled:false});
   return {c,events};
 }
-test('setup tracks only a committed new setup and tutorial completion excludes skipping',async()=>{
+test('setup tracks only a committed new setup',async()=>{
   const e=onboarding();await e.c.o.finish();await e.c.o.finish();
   assert.deepEqual(e.events,[['event','setup_completed',{event_category:'Feature Usage'}]]);
-  e.c.o.closeTour(false);assert.equal(e.events.length,1);e.c.o.closeTour(true);
-  assert.deepEqual(e.events[1],['event','tutorial_completed',{event_category:'Feature Usage'}]);
   const failed=onboarding(true);await failed.c.o.finish();assert.equal(failed.events.length,0);
 });

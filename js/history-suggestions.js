@@ -115,8 +115,7 @@ function findHistorySuggestions(records, query, field, type, limit = 2) {
   }
   function prepare() {
     [['description','category'],['ccDescription','ccPurchaseCategory'],
-      ['modalDescription','modalCategory'],['modalCcDescription','modalCcPurchaseCategory'],
-      ['tourDescription','tourCategory']].forEach(([descriptionId,categoryId])=>{
+      ['modalDescription','modalCategory'],['modalCcDescription','modalCcPurchaseCategory']].forEach(([descriptionId,categoryId])=>{
       const description = document.getElementById(descriptionId), category = document.getElementById(categoryId);
       if (!description || !category) return;
       const descriptionBlock = description.closest('label.onboard-field') || description.parentElement;

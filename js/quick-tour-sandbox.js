@@ -7,6 +7,8 @@ const QuickTourSandbox = (() => {
   const origin = location.origin;
   let frame = null;
   let timeout = 0;
+  let loadingDelay = 0;
+  let afterExit = null;
 
   if (typeof shell.showModal !== 'function') {
     launcher.closest('.onboard-replay').hidden = true;
@@ -36,6 +38,7 @@ const QuickTourSandbox = (() => {
 
   function closeFrame() {
     clearTimeout(timeout);
+    clearTimeout(loadingDelay);
     frame?.remove();
     frame = null;
     loading.hidden = false;
@@ -43,11 +46,25 @@ const QuickTourSandbox = (() => {
 
   function exit() {
     closeFrame();
+    afterExit = null;
+    shell.classList.remove('is-pending');
     if (shell.open) shell.close();
   }
 
-  function show() {
+  function finish(completed = false) {
+    const continueSetup = afterExit;
+    exit();
+    if (completed) {
+      trackFeatureEvent('tutorial_completed');
+      Milestones.track('tutorial_completed');
+      if (document.getElementById('settingsModal').style.display === 'block') closeModal('settingsModal');
+    }
+    continueSetup?.();
+  }
+
+  function show({ onExit = null } = {}) {
     if (shell.open || isAppLocked()) return;
+    afterExit = onExit;
     const theme = ['light', 'dark', 'classic', 'evergreen'].find(value => value === document.documentElement.dataset.theme) || 'dark';
     const policy = [
       "default-src 'none'",
@@ -60,8 +77,11 @@ const QuickTourSandbox = (() => {
       "base-uri 'none'",
     ].join('; ');
 
+    loading.hidden = true;
+    shell.classList.add('is-pending');
     shell.showModal();
-    status.textContent = 'Opening sample data… Your records are safe.';
+    status.textContent = 'Opening Quick Tour…';
+    loadingDelay = setTimeout(() => { loading.hidden = false; }, 300);
     frame = document.createElement('iframe');
     frame.title = 'Quick Tour using sample data';
     frame.setAttribute('sandbox', 'allow-scripts');
@@ -79,26 +99,25 @@ const QuickTourSandbox = (() => {
   }
 
   launcher.addEventListener('click', show);
-  document.getElementById('closeQuickTourSandbox').addEventListener('click', exit);
+  document.getElementById('closeQuickTourSandbox').addEventListener('click', () => finish());
   shell.addEventListener('cancel', event => {
     event.preventDefault();
-    exit();
+    finish();
   });
   // The deliberately opaque frame has origin "null". Verify the actual sender,
   // and handle only these commands. No data ever travels back to Kaasi.
   window.addEventListener('message', event => {
     if (!frame || event.source !== frame.contentWindow || event.origin !== 'null') return;
-    if (event.data === 'kaasi-quick-tour-exit') exit();
-    if (event.data === 'kaasi-quick-tour-done') {
-      exit();
-      if (document.getElementById('settingsModal').style.display === 'block') closeModal('settingsModal');
-    }
+    if (event.data === 'kaasi-quick-tour-exit') finish();
+    if (event.data === 'kaasi-quick-tour-done') finish(true);
     if (event.data === 'kaasi-quick-tour-error') {
       closeFrame();
       status.textContent = 'The Quick Tour couldn’t load. Close this window and try again.';
     }
     if (event.data === 'kaasi-quick-tour-ready') {
       clearTimeout(timeout);
+      clearTimeout(loadingDelay);
+      shell.classList.remove('is-pending');
       frame.style.visibility = '';
       loading.hidden = true;
       frame.focus();

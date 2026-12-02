@@ -2,6 +2,10 @@
 
 Versioned features, bug fixes, and maintenance updates for Kaasi Beta, listed newest first. V8 development builds use `v7.<internal number>m` until the public V8 release. Earlier maintenance builds are in the [V7 changelog](v7%20Changelog/CHANGELOG_v7.md).
 
+## v7.615m
+
+- Replace the legacy tutorial with Quick Tour in setup and Settings. Award the Quick Tour milestone on completion.
+
 ## v7.614m
 
 - Set the Quick Tour backdrop to 80% dimming.

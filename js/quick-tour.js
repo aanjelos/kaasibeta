@@ -22,7 +22,7 @@ const QuickTour = (() => {
       section: true,
       entryType: 'expense',
       title: 'Record an expense',
-      description: 'You’re viewing sample data. Your saved records are safe.\n\nChoose Expense for money you spend. Enter the amount, paying account, description, category and date.\n\nKeyboard shortcut: Minus key',
+      description: 'You are viewing sample data.\n\nChoose Expense for money you spend. Enter the amount, paying account, description, category and date.\n\nKeyboard shortcut: Minus key',
     },
     {
       target: '#addTransactionCard',

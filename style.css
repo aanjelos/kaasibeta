@@ -2857,9 +2857,7 @@ button[data-record-action]:focus-visible, #dismissBudgetTipBtn:focus-visible, #t
 #ccAvailable { color: var(--accent-text-accessible, var(--accent-primary)) !important; }
 #ccAvailable.text-danger { color: var(--expense-color) !important; }
 .btn-primary, .btn-primary:hover,
-.tab-btn.active, #ccHistoryModal .btn-primary,
-.onboard-segment button.selected, .onboard-demo-tabs button.selected,
-.onboard-math-bar button:last-child { color: var(--text-on-accent) !important; }
+.tab-btn.active, #ccHistoryModal .btn-primary { color: var(--text-on-accent) !important; }
 .sync-entry-meta, .sync-field-name, .sync-presence, .sync-text-toggle,
 .sync-expanded-content strong, .sync-counts > span > span,
 .sync-comparison-table thead th { font-size: 12px; line-height: 1.5; }
