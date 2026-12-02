@@ -2,6 +2,10 @@
 
 Versioned features, bug fixes, and maintenance updates for Kaasi Beta, listed newest first. V8 development builds use `v7.<internal number>m` until the public V8 release. Earlier maintenance builds are in the [V7 changelog](v7%20Changelog/CHANGELOG_v7.md).
 
+## v7.613m
+
+- Use a fixed calendar date inside the Quick Tour sandbox so sample history, charts, and due labels stay aligned.
+
 ## v7.612m
 
 - Refine Quick Tour shortcuts and transfer examples, demonstrate a PickMe search, and return to the dashboard on completion.

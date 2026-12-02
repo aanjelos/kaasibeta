@@ -66,7 +66,7 @@ const QuickTourSandbox = (() => {
     frame.title = 'Quick Tour using sample data';
     frame.setAttribute('sandbox', 'allow-scripts');
     frame.style.visibility = 'hidden';
-    frame.srcdoc = `<!doctype html><html lang="en" data-theme="${theme}" data-quick-tour-demo>
+    frame.srcdoc = `<!doctype html><html lang="en" data-theme="${theme}" data-quick-tour-demo="2026-09-23">
       <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
       <meta http-equiv="Content-Security-Policy" content="${policy}">
       <title>Kaasi Quick Tour</title>${stylesheets}</head>

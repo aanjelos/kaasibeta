@@ -1,5 +1,5 @@
 /* Build a fresh sample ledger for the isolated Quick Tour. */
-function createQuickTourSampleState(today = new Date()) {
+function createQuickTourSampleState(today = getAppCalendarDate()) {
   const sample = getDefaultState();
   const year = today.getFullYear();
   const month = today.getMonth();
@@ -27,7 +27,7 @@ function createQuickTourSampleState(today = new Date()) {
       [1, "Salary Credit", 125000, "bank_1"],
       [1, "Apartment Rent", 45000, "bank_1", "Housing & Utilities"],
       [2, "Keells Groceries", 4690.50, "bank_1", "Groceries"],
-      [4, "PickMe Ride", 860, "cash", "Transportation"],
+      [23, "PickMe Ride", 860, "cash", "Transportation"],
       [7, "Electricity Bill", 6360.75, "bank_2", "Housing & Utilities"],
       [9, "Lunch in Colombo", 1780, "cash", "Food & Dining"],
       [10, "Pharmacy", 3840, "bank_2", "Healthcare"],

@@ -251,7 +251,7 @@ const QuickTour = (() => {
     if (lesson.view && !showingHistory) {
       openMonthlyView({ trackHistory: false });
       byId(historyModal).scrollTop = 0;
-      const today = new Date();
+      const today = getAppCalendarDate();
       byId('monthlySearchInput').value = 'PickMe';
       const clear = byId('clearMonthlySearchBtn');
       clear.classList.remove('hidden');

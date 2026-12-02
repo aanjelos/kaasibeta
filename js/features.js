@@ -80,11 +80,11 @@ function navigateMonthTabs(direction) {
     monthTabs[newIndex].click();
   } else if (monthTabs.length > 0) {
     // If no tab is active, default to current month or first tab
-    const currentMonth = new Date().getMonth();
+    const currentMonth = getAppCalendarDate().getMonth();
     const yearSelector = $("#yearSelector");
     const currentYearVal = yearSelector
       ? parseInt(yearSelector.value)
-      : new Date().getFullYear();
+      : getAppCalendarDate().getFullYear();
     const targetTab =
       $(
         `#monthTabs .tab-button[data-month="${currentMonth}"][data-year="${currentYearVal}"]`
@@ -1215,7 +1215,7 @@ function populateHistoryYears(selectedYear) {
     const first = Math.min(...budgetDates.map(row => Number(row.date.slice(0,4))));
     for (let year = first + 1; year < new Date().getFullYear(); year++) budgetDates.push({date: year + '-01-01T12:00:00'});
   }
-  populateYearSelector([...state.transactions, ...noteDates, ...budgetDates], selector, new Date().getFullYear(), selectedYear);
+  populateYearSelector([...state.transactions, ...noteDates, ...budgetDates], selector, getAppCalendarDate().getFullYear(), selectedYear);
 }
 
 function openDailyNoteEditor(date) {
@@ -1567,7 +1567,8 @@ function updateMainEntryLayout({ demo = false } = {}) {
 
 function openMonthlyView({ trackHistory = true } = {}) {
   const yearSelector = $("#yearSelector");
-  const currentYear = new Date().getFullYear();
+  const today = getAppCalendarDate();
+  const currentYear = today.getFullYear();
   const selectedYear = currentYear;
   if (yearSelector) {
     yearSelector.value = currentYear;
@@ -1592,7 +1593,7 @@ function openMonthlyView({ trackHistory = true } = {}) {
 
   openModalHelper("monthlyViewModal", { trackHistory });
 
-  const currentMonth = new Date().getMonth();
+  const currentMonth = today.getMonth();
   const currentMonthTab = $(
     `#monthTabs .tab-button[data-month="${currentMonth}"][data-year="${selectedYear}"]`
   );
@@ -1609,7 +1610,7 @@ function openMonthlyView({ trackHistory = true } = {}) {
 
 function setupMonthlyView() {
   const yearSelector = $("#yearSelector");
-  const currentYear = new Date().getFullYear();
+  const currentYear = getAppCalendarDate().getFullYear();
 
   if (!yearSelector) {
     console.error(
@@ -1719,7 +1720,7 @@ function renderMonthTabs(year) {
         }
       }
       renderMonthlyDetails(index, year, new Set(), false, "", false);
-      const today = new Date();
+      const today = getAppCalendarDate();
       if ((year < today.getFullYear() || (year === today.getFullYear() && index < today.getMonth())) && $("#monthlyViewModal")?.style.display === "block" && typeof Milestones !== 'undefined') Milestones.track('previous_month');
     };
     monthTabsContainer.appendChild(button);
@@ -4785,7 +4786,7 @@ function renderDashboard() {
 }
 
 function renderYearlyAndQuickStats() {
-  const now = new Date();
+  const now = getAppCalendarDate();
   const currentYear = now.getFullYear();
   const startOfYear = new Date(currentYear, 0, 1);
 

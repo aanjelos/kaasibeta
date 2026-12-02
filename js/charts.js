@@ -532,7 +532,7 @@ function renderMonthlyOverviewChart() {
     if (chartTitleEl)
       chartTitleEl.textContent = "Daily Expenses (Current Month)";
 
-    const now = new Date();
+    const now = getAppCalendarDate();
     const currentMonth = now.getMonth();
     const currentYear = now.getFullYear();
     const daysInMonth = new Date(currentYear, currentMonth + 1, 0).getDate();
@@ -574,7 +574,7 @@ function renderMonthlyOverviewChart() {
     chartLabels = [];
     const incomeData = [];
     const expenseData = [];
-    const now = new Date();
+    const now = getAppCalendarDate();
 
     for (let i = monthCount - 1; i >= 0; i--) {
       const date = new Date(now.getFullYear(), now.getMonth() - i, 1);
@@ -761,7 +761,7 @@ function renderMonthlyOverviewChart() {
             callbacks: {
               title(items) {
                 if (dashboardChartState !== "monthly" || !items.length) return items[0]?.label;
-                const today = new Date();
+                const today = getAppCalendarDate();
                 const day = new Date(today.getFullYear(), today.getMonth(), items[0].dataIndex + 1);
                 return day.toLocaleDateString(undefined, { month: "short", day: "numeric" });
               },

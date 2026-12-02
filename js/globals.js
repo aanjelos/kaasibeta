@@ -52,7 +52,7 @@ async function hashString(str) {
   return hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
 }
 const getDaysLeft = (dueDate) => {
-  const today = new Date();
+  const today = getAppCalendarDate();
   today.setHours(0, 0, 0, 0);
   const due = new Date(dueDate);
   due.setHours(0, 0, 0, 0);
@@ -242,8 +242,13 @@ const roundToTwoDecimals = (num) => {
   return Math.round((num + Number.EPSILON) * 100) / 100;
 };
 
+function getAppCalendarDate() {
+  const demoDate = typeof document !== 'undefined' && document.documentElement?.dataset?.quickTourDemo;
+  return demoDate ? new Date(`${demoDate}T12:00:00`) : new Date();
+}
+
 function getCurrentDateString() {
-  const today = new Date();
+  const today = getAppCalendarDate();
   const year = today.getFullYear();
   const month = String(today.getMonth() + 1).padStart(2, "0");
   const day = String(today.getDate()).padStart(2, "0");
