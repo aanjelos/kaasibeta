@@ -2944,7 +2944,7 @@ function openCcHistoryModal() {
               .filter((acc) => !acc.hidden)
               .map(
                 (acc) =>
-                  `<option value="${escapeHTML(acc.id)}">${escapeHTML(acc.name)} (${formatCurrency(
+                  `<option value="${escapeHTML(acc.id)}"${acc.id === state.settings?.defaultCcPaymentAccountId ? " selected" : ""}>${escapeHTML(acc.name)} (${formatCurrency(
                     acc.balance
                   )})</option>`
               )

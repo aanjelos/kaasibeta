@@ -795,7 +795,10 @@ function populateDropdowns() {
     if (Array.from(s.options).some((opt) => opt.value === currentValue)) {
       s.value = currentValue;
     } else if (s.options.length > 0) {
-      if (s.id === "transferFrom" && s.options.length > 1) {
+      const defaultPaymentId = state.settings?.defaultCcPaymentAccountId;
+      if (s.name === "ccPayFromAccount" && visibleAccounts.some(account => account.id === defaultPaymentId)) {
+        s.value = defaultPaymentId;
+      } else if (s.id === "transferFrom" && s.options.length > 1) {
         s.value = s.options[1].value;
       } else {
         s.value = s.options[0].value;

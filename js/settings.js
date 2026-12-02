@@ -210,6 +210,29 @@ function renderSettingsForm() {
   }
 
   const settingsCcLimitAmountInput = $("#settingsCcLimitAmount");
+  const defaultPaymentAccount = $("#settingsCcPaymentAccount");
+  if (defaultPaymentAccount) {
+    const visibleAccounts = state.accounts.filter(account => !account.hidden);
+    defaultPaymentAccount.replaceChildren(
+      new Option("First Available Account", ""),
+      ...visibleAccounts.map(account => new Option(account.name, account.id))
+    );
+    const savedId = state.settings.defaultCcPaymentAccountId;
+    defaultPaymentAccount.value = visibleAccounts.some(account => account.id === savedId) ? savedId : "";
+    defaultPaymentAccount.onchange = async () => {
+      const previous = state.settings.defaultCcPaymentAccountId;
+      const selected = defaultPaymentAccount.value;
+      defaultPaymentAccount.disabled = true;
+      try {
+        await saveData({ ...state, settings: { ...state.settings, defaultCcPaymentAccountId: selected } }, { syncSettings: true });
+      } catch (error) {
+        defaultPaymentAccount.value = visibleAccounts.some(account => account.id === previous) ? previous : "";
+        if (!error.kaasiSaveFailure) showNotification(error.message, "error");
+      } finally {
+        defaultPaymentAccount.disabled = false;
+      }
+    };
+  }
   if (settingsCcLimitAmountInput) {
     settingsCcLimitAmountInput.value = (
       (state.creditCard && state.creditCard.limit) ||
