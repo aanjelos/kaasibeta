@@ -89,6 +89,10 @@ const QuickTourSandbox = (() => {
   window.addEventListener('message', event => {
     if (!frame || event.source !== frame.contentWindow || event.origin !== 'null') return;
     if (event.data === 'kaasi-quick-tour-exit') exit();
+    if (event.data === 'kaasi-quick-tour-done') {
+      exit();
+      if (document.getElementById('settingsModal').style.display === 'block') closeModal('settingsModal');
+    }
     if (event.data === 'kaasi-quick-tour-error') {
       closeFrame();
       status.textContent = 'The Quick Tour couldn’t load. Close this window and try again.';

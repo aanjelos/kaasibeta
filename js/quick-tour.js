@@ -22,21 +22,21 @@ const QuickTour = (() => {
       section: true,
       entryType: 'expense',
       title: 'Record an expense',
-      description: 'You’re viewing sample data. Your saved records are safe.\n\nChoose Expense for money you spend. Enter the amount, paying account, description, category and date.\n\nKeyboard shortcut: −',
+      description: 'You’re viewing sample data. Your saved records are safe.\n\nChoose Expense for money you spend. Enter the amount, paying account, description, category and date.\n\nKeyboard shortcut: Minus key',
     },
     {
       target: '#addTransactionCard',
       section: true,
       entryType: 'income',
       title: 'Record income',
-      description: 'Choose Income for money you receive, such as your salary.\n\nEnter the amount, receiving account, description and date.\n\nKeyboard shortcut: +',
+      description: 'Choose Income for money you receive, such as your salary.\n\nEnter the amount, receiving account, description and date.\n\nKeyboard shortcut: Plus key',
     },
     {
       target: '#addTransactionCard',
       section: true,
       entryType: 'transfer',
       title: 'Move money between accounts',
-      description: 'Choose the account money leaves and the account it goes into. Only a transfer fee counts as spending.\n\nATM withdrawal: Bank → Cash. Cash deposit: Cash → Bank.\n\nKeyboard shortcut: T',
+      description: 'Choose the account money leaves and the account it goes into. Only a transfer fee counts as spending.\n\nExamples\nATM withdrawal: Bank → Cash\nCash deposit: Cash → Bank\n\nKeyboard shortcut: T',
     },
     {
       target: '#addTransactionCard',
@@ -67,7 +67,7 @@ const QuickTour = (() => {
       target: '.monthly-search-controls',
       view: historyModal,
       title: 'Search and filter your history',
-      description: 'The sample search for Groceries shows a matching entry below. Search by description or amount, or use Filters to narrow the list by date, type, category or amount.',
+      description: 'Searching for PickMe finds entries with PickMe in their description.\n\nYou can also search by amount or use Filters to narrow the list.',
     },
     {
       target: '#creditCardDashboardSection',
@@ -252,12 +252,12 @@ const QuickTour = (() => {
       openMonthlyView({ trackHistory: false });
       byId(historyModal).scrollTop = 0;
       const today = new Date();
-      byId('monthlySearchInput').value = 'Groceries';
+      byId('monthlySearchInput').value = 'PickMe';
       const clear = byId('clearMonthlySearchBtn');
       clear.classList.remove('hidden');
       clear.style.display = '';
       clear.disabled = false;
-      renderMonthlyDetails(today.getMonth(), today.getFullYear(), new Set(), false, 'groceries', true);
+      renderMonthlyDetails(today.getMonth(), today.getFullYear(), new Set(), false, 'pickme', true);
       showingHistory = true;
       if (moving) {
         const historyView = byId(historyModal);
@@ -320,7 +320,7 @@ const QuickTour = (() => {
 
   byId('quickTourExit').addEventListener('click', () => exit());
   back.addEventListener('click', () => showStep(step - 1));
-  next.addEventListener('click', () => step === steps.length - 1 ? exit() : showStep(step + 1));
+  next.addEventListener('click', () => step === steps.length - 1 ? signal('done') : showStep(step + 1));
   dialog.addEventListener('cancel', event => {
     event.preventDefault();
     exit();

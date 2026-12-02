@@ -25,22 +25,31 @@ function createQuickTourSampleState(today = new Date()) {
   const monthlyEntries = [
     [
       [1, "Salary Credit", 125000, "bank_1"],
+      [1, "Apartment Rent", 45000, "bank_1", "Housing & Utilities"],
       [2, "Keells Groceries", 4690.50, "bank_1", "Groceries"],
-      [4, "Bus Fare", 180, "cash", "Transportation"],
+      [4, "PickMe Ride", 860, "cash", "Transportation"],
       [7, "Electricity Bill", 6360.75, "bank_2", "Housing & Utilities"],
       [9, "Lunch in Colombo", 1780, "cash", "Food & Dining"],
+      [10, "Pharmacy", 3840, "bank_2", "Healthcare"],
+      [12, "Household Supplies", 7450, "bank_1", "Shopping"],
     ],
     [
       [1, "Salary Credit", 125000, "bank_1"],
+      [1, "Apartment Rent", 45000, "bank_1", "Housing & Utilities"],
       [5, "Food City Groceries", 5990, "bank_1", "Groceries"],
       [12, "Fuel", 8000, "bank_2", "Transportation"],
       [20, "Electricity Bill", 7612.50, "bank_2", "Housing & Utilities"],
+      [24, "Dinner With Friends", 7200, "cash", "Food & Dining"],
+      [26, "Running Shoes", 12990, "bank_2", "Shopping"],
     ],
     [
       [1, "Salary Credit", 118500, "bank_1"],
+      [1, "Apartment Rent", 45000, "bank_1", "Housing & Utilities"],
       [6, "Keells Groceries", 4250, "bank_1", "Groceries"],
       [11, "Pharmacy", 1480, "cash", "Healthcare"],
       [18, "Electricity Bill", 8060, "bank_2", "Housing & Utilities"],
+      [21, "Family Dinner", 6200, "cash", "Food & Dining"],
+      [25, "Bus and Train Pass", 4800, "bank_1", "Transportation"],
     ],
   ];
 
