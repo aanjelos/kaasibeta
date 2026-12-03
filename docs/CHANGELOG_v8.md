@@ -2,6 +2,10 @@
 
 Versioned features, bug fixes, and maintenance updates for Kaasi Beta, listed newest first. V8 development builds use `v7.<internal number>m` until the public V8 release. Earlier maintenance builds are in the [V7 changelog](v7%20Changelog/CHANGELOG_v7.md).
 
+## v7.624m
+
+- Added dashboard chart chevrons for browsing historical months and years within the available data.
+
 ## v7.623m
 
 - Restored the previous dashboard chart views and moved the spending calendar and historical period selectors to the roadmap.

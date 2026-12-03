@@ -764,6 +764,26 @@ select:focus {
   margin-bottom: 1rem;
 }
 
+.dashboard-chart-controls,
+.dashboard-chart-period {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.dashboard-chart-controls { gap: 8px; }
+.dashboard-chart-period button {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 40px;
+  border-radius: 6px;
+  color: var(--text-secondary);
+}
+.dashboard-chart-period button:disabled { opacity: .35; cursor: default; }
+@media (max-width: 639px) {
+  .dashboard-chart-controls { margin-inline-start: auto; }
+}
+
 .dashboard-chart-view {
   position: relative;
   display: inline-flex;

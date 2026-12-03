@@ -465,6 +465,49 @@ window.matchMedia("(max-width: 639px)").addEventListener?.("change", () => {
   if (monthlyOverviewChartInstance) renderMonthlyOverviewChart();
 });
 
+const dashboardPeriodOffsets = { monthly: 0, yearly: 0 };
+
+function dashboardPeriodDate(now, dailyView) {
+  const current = now.getFullYear() * 12 + now.getMonth();
+  let earliest = current;
+  let latest = -Infinity;
+  for (const entry of state.transactions) {
+    if (entry.type !== "expense" && (dailyView || entry.type !== "income")) continue;
+    if (entry.type === "expense" && isCategoryExcluded(entry.category || "Other", "excludeFromDashboardCharts")) continue;
+    const [year, month] = (entry.date || "").split("-").map(Number);
+    if (!(year > 0 && month >= 1 && month <= 12)) continue;
+    const period = year * 12 + month - 1;
+    if (period > current) continue;
+    earliest = Math.min(earliest, period);
+    latest = Math.max(latest, period);
+  }
+  const step = dailyView ? 1 : 12;
+  const mode = dashboardChartState;
+  const limit = Math.floor((current - earliest) / step);
+  const offset = Math.min(dashboardPeriodOffsets[mode], limit);
+  dashboardPeriodOffsets[mode] = offset;
+  const previous = $("#dashboardChartPrevious");
+  const next = $("#dashboardChartNext");
+  const unit = dailyView ? "month" : "year";
+  const newestOffset = Number.isFinite(latest) && dailyView ? current - latest : 0;
+  const nextOffset = offset - 1;
+  previous.setAttribute("aria-label", `Previous ${unit}`);
+  next.setAttribute("aria-label", `Next ${unit}`);
+  previous.disabled = offset >= limit;
+  next.disabled = nextOffset < newestOffset;
+  previous.onclick = () => {
+    if (previous.disabled) return;
+    dashboardPeriodOffsets[mode] = offset + 1;
+    renderMonthlyOverviewChart();
+  };
+  next.onclick = () => {
+    if (next.disabled) return;
+    dashboardPeriodOffsets[mode] = nextOffset;
+    renderMonthlyOverviewChart();
+  };
+  return new Date(now.getFullYear(), now.getMonth() - offset * step, 1);
+}
+
 function renderMonthlyOverviewChart() {
   if (typeof Chart === "undefined") {
     console.warn("Chart.js is not loaded. Cannot render monthly overview chart.");
@@ -475,6 +518,7 @@ function renderMonthlyOverviewChart() {
 
   const chartTitleEl = $("#dashboardChartTitle");
   const dailyView = dashboardChartState === "monthly";
+  const periodDate = dashboardPeriodDate(getAppCalendarDate(), dailyView);
   const positioners = Chart.Tooltip?.positioners;
   if (positioners && !positioners.kaasiMonth) {
     positioners.kaasiMonth = function (items, eventPosition) {
@@ -530,9 +574,11 @@ function renderMonthlyOverviewChart() {
   // --- LOGIC FOR MONTHLY (DAILY) EXPENSE VIEW ---
   if (dailyView) {
     if (chartTitleEl)
-      chartTitleEl.textContent = "Daily Expenses (Current Month)";
+      chartTitleEl.textContent = dashboardPeriodOffsets.monthly
+        ? `Daily Expenses (${periodDate.toLocaleDateString(undefined, { month: "long", year: "numeric" })})`
+        : "Daily Expenses (Current Month)";
 
-    const now = getAppCalendarDate();
+    const now = periodDate;
     const currentMonth = now.getMonth();
     const currentYear = now.getFullYear();
     const daysInMonth = new Date(currentYear, currentMonth + 1, 0).getDate();
@@ -568,13 +614,18 @@ function renderMonthlyOverviewChart() {
     // --- LOGIC FOR YEARLY (INCOME VS EXPENSE) VIEW ---
   } else {
     const monthCount = window.matchMedia("(max-width: 639px)").matches ? 6 : 12;
-    if (chartTitleEl)
-      chartTitleEl.textContent = `Monthly Income vs Expenses (Last ${monthCount} Months)`;
+    if (chartTitleEl) {
+      const start = new Date(periodDate.getFullYear(), periodDate.getMonth() - monthCount + 1, 1);
+      const label = date => date.toLocaleDateString(undefined, { month: "short", year: "numeric" });
+      chartTitleEl.textContent = dashboardPeriodOffsets.yearly
+        ? `Monthly Income vs Expenses (${label(start)} – ${label(periodDate)})`
+        : `Monthly Income vs Expenses (Last ${monthCount} Months)`;
+    }
 
     chartLabels = [];
     const incomeData = [];
     const expenseData = [];
-    const now = getAppCalendarDate();
+    const now = periodDate;
 
     for (let i = monthCount - 1; i >= 0; i--) {
       const date = new Date(now.getFullYear(), now.getMonth() - i, 1);
