@@ -223,9 +223,13 @@ async function saveTransactionBatch(entries) {
     if (event.target.validity?.valid) event.target.removeAttribute("aria-invalid");
   };
   discard.onclick = () => {
-    if (!confirm("Discard this batch draft?")) return;
-    resetDraft();
-    closeModal(modal.id);
+    showConfirmationModal("Discard Draft?", "The entries in this draft will be removed.",
+      "Discard Draft", "Cancel", () => {
+        resetDraft();
+        closeModal("confirmationModal", { trackHistory: false });
+        closeModal(modal.id);
+        return true;
+      }, undefined, "btn-danger", { trackHistory: false });
   };
 
   form.onsubmit = async event => {

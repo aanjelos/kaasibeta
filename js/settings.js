@@ -1283,17 +1283,18 @@ async function handleEditBudgetSubmit(event) {
   }
 }
 
-async function deleteBudget(budgetId) {
+function deleteBudget(budgetId) {
   const budget = state.budgets.find(b => b.id === budgetId);
   if (!budget) return;
   
-  if (confirm(`Are you sure you want to delete the budget "${budget.name}"?`)) {
-    state.budgets = state.budgets.filter(b => b.id !== budgetId);
-    await saveData();
-    renderBudgetsSettingsList();
-    if (typeof renderCategoryBudgets === "function") renderCategoryBudgets();
-    showNotification(`Budget deleted.`, "success");
-  }
+  showConfirmationModal("Delete Budget?", `Delete "${escapeHTML(budget.name)}"? Earlier months keep their budgets.`,
+    "Delete Budget", "Cancel", async () => {
+      state.budgets = state.budgets.filter(b => b.id !== budgetId);
+      await saveData();
+      renderBudgetsSettingsList();
+      if (typeof renderCategoryBudgets === "function") renderCategoryBudgets();
+      showNotification("Budget deleted.", "success");
+    });
 }
 
 function requestBudgetStop() {

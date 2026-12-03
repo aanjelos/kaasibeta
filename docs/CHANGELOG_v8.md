@@ -2,6 +2,10 @@
 
 Versioned features, bug fixes, and maintenance updates for Kaasi Beta, listed newest first. V8 development builds use `v7.<internal number>m` until the public V8 release. Earlier maintenance builds are in the [V7 changelog](v7%20Changelog/CHANGELOG_v7.md).
 
+## v7.628m
+
+- Used Kaasi confirmation dialogs for discarding batch drafts and deleting budgets.
+
 ## v7.627m
 
 - Improved Batch Entry footer spacing and hid the income total when there is no income.
