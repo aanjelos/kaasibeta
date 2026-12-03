@@ -14,11 +14,31 @@ test('entry input updates suggestions in the same event without timers and respe
     let handler,shown=0,closed=0;
     const target={value:field==='who'?'K':'Ma',isConnected:true,matches:()=>true};
     const c={selector:'entry',input:null,document:{activeElement:target,addEventListener:(type,fn)=>{handler=fn;}},configuration:()=>({field}),show:()=>shown++,close:()=>closed++,setTimeout:()=>{throw Error('Entry suggestions must not schedule a timer');}};
+    c.applyExactCategory = () => {};
     vm.runInNewContext(source.slice(start,end),c);
     handler({target,isComposing:false});assert.equal(shown,1,'results update before the input handler returns');
     handler({target,isComposing:true});assert.equal(shown,1);assert.equal(closed,1);
     target.value=field==='who'?'':'M';handler({target,isComposing:false});assert.equal(shown,1);assert.equal(closed,2);
   }
+});
+
+test('exact description fills from the latest result and preserves a manual category',()=>{
+  const source=fs.readFileSync('js/history-suggestions.js','utf8');
+  const c=vm.createContext({automaticCategories:new WeakMap(),Event});
+  vm.runInContext(source.slice(source.indexOf('  function applyExactCategory'),source.indexOf('  function show(el)')),c);
+  const category={value:'',options:[{value:'Food'},{value:'Other'}],dispatchEvent(){}};
+  const input={value:' LUNCH '};
+  const settings={category,field:'description'};
+  const rows=[{description:'Lunch special',category:'Other'},{description:'lunch',category:'Food'}];
+  c.applyExactCategory(input,settings,rows);
+  assert.equal(category.value,'Food');
+  input.value='Lunch s';
+  c.applyExactCategory(input,settings,rows);
+  assert.equal(category.value,'');
+  category.value='Other';
+  input.value='Lunch';
+  c.applyExactCategory(input,settings,rows);
+  assert.equal(category.value,'Other');
 });
 
 test('placement reserves two results when narrowing to one and responds to actual space changes',()=>{
