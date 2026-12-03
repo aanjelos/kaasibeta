@@ -81,8 +81,11 @@ Before release, smoke-test the final candidate on an installed phone, including 
 
 ## 🌟 Feature Additions
 
-### Spending Calendar follow-up
-- Consider a compact highest and lowest spending summary in the dashboard calendar. Count zero-spend periods separately from the lowest period with recorded spending.
+### Dashboard Spending Calendar and Historical Periods (future)
+- Add a third dashboard chart view that opens with 12 month blocks. Select a block to animate into that month's daily calendar with one colored square per day. Include a clear return to the year view and respect reduced-motion settings.
+- Add past-year selection to Monthly Income vs Expenses, and past-month and year selection to Daily Expenses and the calendar. Use recorded history to set the available period range.
+- Use theme-aware orange intensity, distinguish zero spending from future periods, and show exact amounts on tap or keyboard focus. Consider a compact highest and lowest spending summary.
+- Reuse dashboard chart exclusions and derive the calendar from existing expenses.
 
 ### 1. Virtual Envelopes / Savings Wishlist
 - **Concept**: A dedicated area to track savings goals (e.g., "New Laptop", "Vacation").
