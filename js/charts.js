@@ -460,15 +460,20 @@ async function generateMonthlyPdfReport(event) {
 
 
 
-const dashboardPeriodOffsets = { monthly: 0, yearly: 0 };
+let dashboardDailyOffset = 0;
 
 function dashboardPeriodDate(now, dailyView) {
+  const previous = $("#dashboardChartPrevious");
+  const next = $("#dashboardChartNext");
+  const periodControls = previous.parentElement;
+  if (periodControls) periodControls.hidden = !dailyView;
+  if (!dailyView) return new Date(now.getFullYear(), now.getMonth(), 1);
+
   const current = now.getFullYear() * 12 + now.getMonth();
   let earliest = current;
   let latest = -Infinity;
   for (const entry of state.transactions) {
-    if (entry.type !== "expense" && (dailyView || entry.type !== "income")) continue;
-    if (entry.type === "expense" && isCategoryExcluded(entry.category || "Other", "excludeFromDashboardCharts")) continue;
+    if (entry.type !== "expense" || isCategoryExcluded(entry.category || "Other", "excludeFromDashboardCharts")) continue;
     const [year, month] = (entry.date || "").split("-").map(Number);
     if (!(year > 0 && month >= 1 && month <= 12)) continue;
     const period = year * 12 + month - 1;
@@ -476,31 +481,26 @@ function dashboardPeriodDate(now, dailyView) {
     earliest = Math.min(earliest, period);
     latest = Math.max(latest, period);
   }
-  const step = dailyView ? 1 : 12;
-  const mode = dashboardChartState;
-  const limit = Math.floor((current - earliest) / step);
-  const offset = Math.min(dashboardPeriodOffsets[mode], limit);
-  dashboardPeriodOffsets[mode] = offset;
-  const previous = $("#dashboardChartPrevious");
-  const next = $("#dashboardChartNext");
-  const unit = dailyView ? "month" : "year";
-  const newestOffset = Number.isFinite(latest) && dailyView ? current - latest : 0;
+  const limit = current - earliest;
+  const offset = Math.min(dashboardDailyOffset, limit);
+  dashboardDailyOffset = offset;
+  const newestOffset = Number.isFinite(latest) ? current - latest : 0;
   const nextOffset = offset - 1;
-  previous.setAttribute("aria-label", `Previous ${unit}`);
-  next.setAttribute("aria-label", `Next ${unit}`);
+  previous.setAttribute("aria-label", "Previous month");
+  next.setAttribute("aria-label", "Next month");
   previous.disabled = offset >= limit;
   next.disabled = nextOffset < newestOffset;
   previous.onclick = () => {
     if (previous.disabled) return;
-    dashboardPeriodOffsets[mode] = offset + 1;
+    dashboardDailyOffset = offset + 1;
     renderMonthlyOverviewChart();
   };
   next.onclick = () => {
     if (next.disabled) return;
-    dashboardPeriodOffsets[mode] = nextOffset;
+    dashboardDailyOffset = nextOffset;
     renderMonthlyOverviewChart();
   };
-  return new Date(now.getFullYear(), now.getMonth() - offset * step, 1);
+  return new Date(now.getFullYear(), now.getMonth() - offset, 1);
 }
 
 function renderMonthlyOverviewChart() {
@@ -574,7 +574,9 @@ function renderMonthlyOverviewChart() {
     : start.getFullYear() === periodDate.getFullYear()
       ? `${start.toLocaleDateString(undefined, { month: "short" })}–${periodDate.toLocaleDateString(undefined, { month: "short", year: "numeric" })}`
       : `${monthLabel(start)} – ${monthLabel(periodDate)}`;
-  $("#dashboardChartPeriodLabel").textContent = periodLabel;
+  const displayPeriod = $("#dashboardChartPeriodLabel");
+  displayPeriod.hidden = !dailyView;
+  displayPeriod.textContent = dailyView ? periodLabel : "";
 
   // --- LOGIC FOR MONTHLY (DAILY) EXPENSE VIEW ---
   if (dailyView) {
