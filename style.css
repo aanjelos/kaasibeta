@@ -771,6 +771,18 @@ select:focus {
   gap: 4px;
 }
 .dashboard-chart-controls { gap: 8px; }
+.dashboard-chart-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 8px;
+  width: 100%;
+}
+#dashboardChartPeriodLabel {
+  color: var(--text-secondary);
+  font-size: .8125rem;
+  font-variant-numeric: tabular-nums;
+}
 .dashboard-chart-period button {
   display: grid;
   place-items: center;
@@ -781,7 +793,12 @@ select:focus {
 }
 .dashboard-chart-period button:disabled { opacity: .35; cursor: default; }
 @media (max-width: 639px) {
-  .dashboard-chart-controls { margin-inline-start: auto; }
+  .dashboard-chart-controls { flex-shrink: 0; margin-inline-start: auto; }
+}
+@media (max-width: 359px) {
+  .dashboard-chart-controls { gap: 4px; }
+  .dashboard-chart-period button { width: 32px; }
+  #dashboardChartPeriodLabel { font-size: .75rem; }
 }
 
 .dashboard-chart-view {

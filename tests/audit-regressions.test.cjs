@@ -379,7 +379,7 @@ test('dashboard chart preserves series and points for edits and skips unchanged 
   assert.equal(chart.data.datasets.length,2);assert.equal(creations,1);
 });
 
-test('overview chart uses six mobile months and twelve desktop months without replacing its series', () => {
+test('overview chart shows twelve months while thinning mobile labels and keeping axis values distinct', () => {
   const r=runtime(); let mobile=true;
   r.context.window.matchMedia=()=>({matches:mobile});
   r.element('#monthlyOverviewChart').getContext=()=>({});
@@ -387,12 +387,19 @@ test('overview chart uses six mobile months and twelve desktop months without re
   r.run('state.transactions=[{type:"expense",amount:123,date:getCurrentDateString(),category:"Other"}];');
   r.context.renderMonthlyOverviewChart();
   const chart=r.run('monthlyOverviewChartInstance'),series=chart.data.datasets[1],points=series.data;
-  assert.equal(chart.data.labels.length,6);assert.equal(points.at(-1),123);
-  assert.match(r.element('#dashboardChartTitle').textContent,/Last 6 Months/);
+  assert.equal(chart.data.labels.length,12);assert.equal(points.at(-1),123);
+  const label=chart.options.scales.x.ticks.callback;
+  const axis={options:{offset:false},chart:{width:320},getLabelForValue:index=>chart.data.labels[index]};
+  assert.equal(label.call(axis,1),'');
+  assert.equal(label.call(axis,2),chart.data.labels[2]);
+  axis.chart.width=900;
+  assert.equal(label.call(axis,1),chart.data.labels[1]);
+  const ticks=[{value:1000},{value:1200},{value:1400}];
+  assert.deepEqual(ticks.map(({value},index)=>chart.options.scales.y.ticks.callback(value,index,ticks)),['LKR 1k','LKR 1.2k','LKR 1.4k']);
   mobile=false;r.context.renderMonthlyOverviewChart();
   assert.equal(chart.data.labels.length,12);assert.equal(series.data,points);
   assert.equal(chart.data.datasets[1],series);assert.equal(points.at(-1),123);
-  assert.match(r.element('#dashboardChartTitle').textContent,/Last 12 Months/);
+  assert.equal(r.element('#dashboardChartTitle').textContent,'Monthly Income vs Expenses');
 });
 
 test('settings siblings share one history entry and preserve the existing financial state', () => {

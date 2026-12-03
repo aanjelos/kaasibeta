@@ -460,11 +460,6 @@ async function generateMonthlyPdfReport(event) {
 
 
 
-// Recalculate the rolling window only when crossing the mobile breakpoint.
-window.matchMedia("(max-width: 639px)").addEventListener?.("change", () => {
-  if (monthlyOverviewChartInstance) renderMonthlyOverviewChart();
-});
-
 const dashboardPeriodOffsets = { monthly: 0, yearly: 0 };
 
 function dashboardPeriodDate(now, dailyView) {
@@ -571,12 +566,19 @@ function renderMonthlyOverviewChart() {
 
   let chartLabels, chartDatasets;
 
+  const monthCount = 12;
+  const monthLabel = date => date.toLocaleDateString(undefined, { month: "short", year: "2-digit" });
+  const start = new Date(periodDate.getFullYear(), periodDate.getMonth() - monthCount + 1, 1);
+  const periodLabel = dailyView
+    ? periodDate.toLocaleDateString(undefined, { month: "long", year: "numeric" })
+    : start.getFullYear() === periodDate.getFullYear()
+      ? `${start.toLocaleDateString(undefined, { month: "short" })}–${periodDate.toLocaleDateString(undefined, { month: "short", year: "numeric" })}`
+      : `${monthLabel(start)} – ${monthLabel(periodDate)}`;
+  $("#dashboardChartPeriodLabel").textContent = periodLabel;
+
   // --- LOGIC FOR MONTHLY (DAILY) EXPENSE VIEW ---
   if (dailyView) {
-    if (chartTitleEl)
-      chartTitleEl.textContent = dashboardPeriodOffsets.monthly
-        ? `Daily Expenses (${periodDate.toLocaleDateString(undefined, { month: "long", year: "numeric" })})`
-        : "Daily Expenses (Current Month)";
+    if (chartTitleEl) chartTitleEl.textContent = "Daily Expenses";
 
     const now = periodDate;
     const currentMonth = now.getMonth();
@@ -613,14 +615,7 @@ function renderMonthlyOverviewChart() {
 
     // --- LOGIC FOR YEARLY (INCOME VS EXPENSE) VIEW ---
   } else {
-    const monthCount = window.matchMedia("(max-width: 639px)").matches ? 6 : 12;
-    if (chartTitleEl) {
-      const start = new Date(periodDate.getFullYear(), periodDate.getMonth() - monthCount + 1, 1);
-      const label = date => date.toLocaleDateString(undefined, { month: "short", year: "numeric" });
-      chartTitleEl.textContent = dashboardPeriodOffsets.yearly
-        ? `Monthly Income vs Expenses (${label(start)} – ${label(periodDate)})`
-        : `Monthly Income vs Expenses (Last ${monthCount} Months)`;
-    }
+    if (chartTitleEl) chartTitleEl.textContent = "Monthly Income vs Expenses";
 
     chartLabels = [];
     const incomeData = [];
@@ -683,7 +678,7 @@ function renderMonthlyOverviewChart() {
     chartDataHost.replaceChildren();
     const table = document.createElement('table');
     const caption = document.createElement('caption');
-    caption.textContent = chartTitleEl?.textContent || 'Dashboard chart data';
+    caption.textContent = `${chartTitleEl?.textContent || 'Dashboard chart data'} · ${periodLabel}`;
     table.appendChild(caption);
     const thead = document.createElement('thead');
     const head = document.createElement('tr'); thead.appendChild(head); table.appendChild(thead);
@@ -727,7 +722,6 @@ function renderMonthlyOverviewChart() {
     if (monthlyOverviewChartInstance.options && monthlyOverviewChartInstance.options.scales) {
       monthlyOverviewChartInstance.options.scales.x.offset = dailyView;
       monthlyOverviewChartInstance.options.scales.x.ticks.autoSkip = !dailyView;
-      monthlyOverviewChartInstance.options.scales.x.ticks.maxRotation = dailyView ? 0 : 50;
       monthlyOverviewChartInstance.options.scales.y.ticks.color = chartTickColor;
       monthlyOverviewChartInstance.options.scales.y.grid.color = chartGridColor;
       monthlyOverviewChartInstance.options.scales.x.ticks.color = chartTickColor;
@@ -756,12 +750,15 @@ function renderMonthlyOverviewChart() {
             beginAtZero: true,
             ticks: {
               color: chartTickColor,
-              callback: (v) =>
-                v >= 1000000
-                  ? `LKR ${(v / 1000000).toFixed(1)}M`
-                  : v >= 1000
-                  ? `LKR ${(v / 1000).toFixed(0)}k`
-                  : formatCurrency(v),
+              callback(value, index, ticks) {
+                const adjacent = ticks[index + 1] || ticks[index - 1];
+                const step = Math.abs(value - (adjacent?.value ?? 0));
+                const magnitude = Math.abs(value);
+                if (magnitude < 1000) return formatCurrency(value);
+                const divisor = magnitude >= 1000000 ? 1000000 : 1000;
+                const decimals = step ? Math.max(0, Math.ceil(Math.log10(divisor / step))) : 1;
+                return `LKR ${Number((value / divisor).toFixed(Math.min(decimals, 8)))}${divisor === 1000 ? "k" : "M"}`;
+              },
             },
             grid: { color: chartGridColor, drawBorder: false },
           },
@@ -769,10 +766,11 @@ function renderMonthlyOverviewChart() {
             ticks: {
               color: chartTickColor,
               autoSkip: !dailyView,
-              maxRotation: dailyView ? 0 : 50,
+              maxRotation: 0,
               callback(value) {
                 const label = this.getLabelForValue(value);
-                if (!this.options.offset || this.chart.width >= 440) return label;
+                if (this.chart.width >= 440) return label;
+                if (!this.options.offset) return value % 2 === 0 ? label : "";
                 const lastDay = this.chart.data.labels.length;
                 return label === lastDay || ((label - 1) % 5 === 0 && lastDay - label >= 3)
                   ? label
