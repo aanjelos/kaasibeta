@@ -789,6 +789,36 @@ select:focus {
   transform: translateX(calc(100% + 2px));
 }
 
+.dashboard-chart-view::before { width: 40px; }
+.dashboard-chart-view:has([data-chart-view="calendar"][aria-pressed="true"])::before {
+  transform: translateX(84px);
+}
+.dashboard-chart-periods {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem;
+  margin-bottom: .75rem;
+}
+.dashboard-chart-periods select { width: auto; max-width: 100%; }
+.dashboard-chart-periods [hidden], #dashboardChartPlot[hidden] { display: none; }
+.spending-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: .35rem;
+}
+.spending-grid[data-month] { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+.spending-grid > * { text-align: center; }
+.spending-grid button {
+  min-height: 40px;
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  color: var(--text-primary);
+  background: var(--bg-primary);
+  box-shadow: inset 0 -4px color-mix(in srgb, var(--accent-color, #ea8330) var(--heat), transparent);
+}
+.spending-grid button:disabled { opacity: .45; }
+#spendingCalendarDetail { margin-top: .75rem; min-height: 1.5em; }
+
 .dashboard-chart-view button {
   position: relative;
   display: grid;

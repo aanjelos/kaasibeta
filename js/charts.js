@@ -465,7 +465,131 @@ window.matchMedia("(max-width: 639px)").addEventListener?.("change", () => {
   if (monthlyOverviewChartInstance) renderMonthlyOverviewChart();
 });
 
+let dashboardYear;
+let dashboardMonth;
+let calendarMonthOpen = false;
+let rollingDashboardYear = true;
+
+function dashboardSpending(year, month) {
+  const totals = Array(month === undefined ? 12 : new Date(year, month + 1, 0).getDate()).fill(0);
+  for (const transaction of state.transactions) {
+    if (transaction.type !== "expense" || isCategoryExcluded(transaction.category || "Other", "excludeFromDashboardCharts")) continue;
+    const [entryYear, entryMonth, day] = transaction.date.split("-").map(Number);
+    const index = month === undefined ? entryMonth - 1 : day - 1;
+    if (entryYear === year && (month === undefined || entryMonth === month + 1) && index >= 0 && index < totals.length) {
+      totals[index] += transaction.amount;
+    }
+  }
+  return totals;
+}
+
+function renderDashboardPeriods() {
+  const now = getAppCalendarDate();
+  dashboardYear ??= now.getFullYear();
+  dashboardMonth ??= now.getMonth();
+  const calendar = dashboardChartState === "calendar";
+  const yearly = dashboardChartState === "yearly";
+  const year = $("#dashboardChartYear");
+  const month = $("#dashboardChartMonth");
+  const back = $("#chartCalendarBack");
+  if (dashboardYear === now.getFullYear()) dashboardMonth = Math.min(dashboardMonth, now.getMonth());
+  let firstYear = now.getFullYear();
+  for (const transaction of state.transactions) {
+    const entryYear = Number(transaction.date.slice(0, 4));
+    if (entryYear >= 1) firstYear = Math.min(firstYear, entryYear);
+  }
+  const addOption = (select, label, value) => {
+    const option = document.createElement("option");
+    option.textContent = String(label);
+    option.value = String(value);
+    select.appendChild(option);
+  };
+  year.replaceChildren();
+  if (yearly) addOption(year, "Recent months", "recent");
+  for (let value = now.getFullYear(); value >= firstYear; value--) addOption(year, value, value);
+  year.value = yearly && rollingDashboardYear ? "recent" : dashboardYear;
+  const lastMonth = dashboardYear === now.getFullYear() ? now.getMonth() : 11;
+  month.replaceChildren();
+  const monthName = (index, style = "long") => new Date(dashboardYear, index, 1)
+    .toLocaleDateString(undefined, { month: style });
+  for (let index = 0; index <= lastMonth; index++) addOption(month, monthName(index), index);
+  month.value = dashboardMonth;
+  month.hidden = yearly || (calendar && !calendarMonthOpen);
+  back.hidden = !calendar || !calendarMonthOpen;
+  year.onchange = () => {
+    rollingDashboardYear = year.value === "recent";
+    if (!rollingDashboardYear) dashboardYear = Number(year.value);
+    renderMonthlyOverviewChart();
+  };
+  month.onchange = () => {
+    dashboardMonth = Number(month.value);
+    renderMonthlyOverviewChart();
+  };
+  $("#dashboardChartPlot").hidden = calendar;
+  $("#overviewChartData").hidden = calendar;
+  $("#dashboardSpendingCalendar").hidden = !calendar;
+  document.querySelectorAll("[data-chart-view]").forEach(button => {
+    button.setAttribute("aria-pressed", String(button.dataset.chartView === dashboardChartState));
+  });
+  if (!calendar) return;
+
+  const grid = $("#spendingCalendarGrid");
+  const detail = $("#spendingCalendarDetail");
+  const changeLevel = (open, index = dashboardMonth) => {
+    dashboardMonth = index;
+    calendarMonthOpen = open;
+    renderMonthlyOverviewChart();
+    (open ? back : grid.querySelectorAll("button")[index])?.focus({ preventScroll: true });
+    if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      grid.getAnimations().forEach(animation => animation.cancel());
+      grid.animate([{ opacity: 0, transform: "translateY(4px)" }, { opacity: 1, transform: "translateY(0)" }], {
+        duration: 180, easing: "ease-out",
+      });
+    }
+  };
+  back.onclick = () => changeLevel(false);
+  grid.replaceChildren();
+  grid.toggleAttribute("data-month", calendarMonthOpen);
+  detail.textContent = calendarMonthOpen ? `${monthName(dashboardMonth)} ${dashboardYear}` : String(dashboardYear);
+  if (calendarMonthOpen) {
+    const weekStart = new Date(dashboardYear, dashboardMonth, 1);
+    for (let day = 0; day < 7; day++) {
+      const heading = document.createElement("span");
+      heading.textContent = new Date(2024, 0, 7 + day).toLocaleDateString(undefined, { weekday: "short" });
+      grid.append(heading);
+    }
+    for (let blank = 0; blank < weekStart.getDay(); blank++) grid.append(document.createElement("span"));
+  }
+  const totals = dashboardSpending(dashboardYear, calendarMonthOpen ? dashboardMonth : undefined);
+  const peak = Math.max(1, ...totals);
+  totals.forEach((amount, index) => {
+    const tile = document.createElement("button");
+    tile.type = "button";
+    tile.textContent = calendarMonthOpen ? index + 1 : monthName(index, "short");
+    const date = calendarMonthOpen
+      ? new Date(dashboardYear, dashboardMonth, index + 1)
+      : new Date(dashboardYear, index, 1);
+    tile.disabled = date > now;
+    const label = date.toLocaleDateString(undefined, calendarMonthOpen
+      ? { month: "long", day: "numeric", year: "numeric" }
+      : { month: "long", year: "numeric" });
+    const description = `${label} · ${tile.disabled ? "Future period" : formatCurrency(amount)}`;
+    tile.setAttribute("aria-label", description);
+    tile.style.setProperty("--heat", `${amount > 0 ? 25 + Math.min(75, amount / peak * 75) : 0}%`);
+    tile.onfocus = () => { detail.textContent = description; };
+    tile.onclick = calendarMonthOpen ? () => { detail.textContent = description; } : () => changeLevel(true, index);
+    grid.append(tile);
+  });
+}
+
 function renderMonthlyOverviewChart() {
+  renderDashboardPeriods();
+  if (dashboardChartState === "calendar") {
+    monthlyOverviewChartInstance?.destroy();
+    monthlyOverviewChartInstance = null;
+    $("#dashboardChartTitle").textContent = "Spending Calendar";
+    return;
+  }
   if (typeof Chart === "undefined") {
     console.warn("Chart.js is not loaded. Cannot render monthly overview chart.");
     return;
@@ -530,28 +654,14 @@ function renderMonthlyOverviewChart() {
   // --- LOGIC FOR MONTHLY (DAILY) EXPENSE VIEW ---
   if (dailyView) {
     if (chartTitleEl)
-      chartTitleEl.textContent = "Daily Expenses (Current Month)";
+      chartTitleEl.textContent = "Daily Expenses";
 
-    const now = getAppCalendarDate();
-    const currentMonth = now.getMonth();
-    const currentYear = now.getFullYear();
+    const currentMonth = dashboardMonth;
+    const currentYear = dashboardYear;
     const daysInMonth = new Date(currentYear, currentMonth + 1, 0).getDate();
 
     chartLabels = Array.from({ length: daysInMonth }, (_, i) => i + 1);
-    const dailyExpenseData = new Array(daysInMonth).fill(0);
-
-    state.transactions.forEach((t) => {
-      const tDate = new Date(t.date);
-      if (
-        t.type === "expense" &&
-        tDate.getMonth() === currentMonth &&
-        tDate.getFullYear() === currentYear &&
-        !isCategoryExcluded(t.category || "Other", 'excludeFromDashboardCharts')
-      ) {
-        const dayOfMonth = tDate.getDate();
-        dailyExpenseData[dayOfMonth - 1] += t.amount;
-      }
-    });
+    const dailyExpenseData = dashboardSpending(currentYear, currentMonth);
 
     chartDatasets = [
       {
@@ -567,9 +677,9 @@ function renderMonthlyOverviewChart() {
 
     // --- LOGIC FOR YEARLY (INCOME VS EXPENSE) VIEW ---
   } else {
-    const monthCount = window.matchMedia("(max-width: 639px)").matches ? 6 : 12;
+    const monthCount = rollingDashboardYear && window.matchMedia("(max-width: 639px)").matches ? 6 : 12;
     if (chartTitleEl)
-      chartTitleEl.textContent = `Monthly Income vs Expenses (Last ${monthCount} Months)`;
+      chartTitleEl.textContent = rollingDashboardYear ? `Monthly Income vs Expenses (Last ${monthCount} Months)` : "Monthly Income vs Expenses";
 
     chartLabels = [];
     const incomeData = [];
@@ -577,7 +687,9 @@ function renderMonthlyOverviewChart() {
     const now = getAppCalendarDate();
 
     for (let i = monthCount - 1; i >= 0; i--) {
-      const date = new Date(now.getFullYear(), now.getMonth() - i, 1);
+      const date = rollingDashboardYear
+        ? new Date(now.getFullYear(), now.getMonth() - i, 1)
+        : new Date(dashboardYear, 11 - i, 1);
       const year = date.getFullYear();
       const month = date.getMonth();
 

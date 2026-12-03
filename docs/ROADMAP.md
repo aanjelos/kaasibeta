@@ -81,6 +81,9 @@ Before release, smoke-test the final candidate on an installed phone, including 
 
 ## 🌟 Feature Additions
 
+### Spending Calendar follow-up
+- Consider a compact highest and lowest spending summary in the dashboard calendar. Count zero-spend periods separately from the lowest period with recorded spending.
+
 ### 1. Virtual Envelopes / Savings Wishlist
 - **Concept**: A dedicated area to track savings goals (e.g., "New Laptop", "Vacation").
 - **Implementation Idea**: Users can virtually allocate funds from their "Total Available" balance into specific goal envelopes. Visually represent progress with filling bars or circular rings to motivate saving.

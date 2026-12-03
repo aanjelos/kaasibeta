@@ -69,6 +69,7 @@ function initializeUI(isRefresh = false) {
   document.querySelectorAll("[data-chart-view]").forEach(button => {
     button.onclick = () => {
       dashboardChartState = button.dataset.chartView;
+      if (dashboardChartState === "calendar") calendarMonthOpen = false;
       renderMonthlyOverviewChart();
     };
   });
