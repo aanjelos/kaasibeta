@@ -131,7 +131,9 @@ async function saveTransactionBatch(entries) {
       else expenses += Math.round(amount * 100);
     }
     const count = rows.children.length;
-    summary.textContent = `${count} ${count === 1 ? "entry" : "entries"} · Expenses ${formatCurrency(expenses / 100)} · Income ${formatCurrency(income / 100)}`;
+    const totals = [`${count} ${count === 1 ? "entry" : "entries"}`, `Expenses ${formatCurrency(expenses / 100)}`];
+    if (income > 0) totals.push(`Income ${formatCurrency(income / 100)}`);
+    summary.textContent = totals.join(" · ");
     submit.textContent = `Save ${count} ${count === 1 ? "entry" : "entries"}`;
   }
 

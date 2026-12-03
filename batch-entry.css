@@ -1,4 +1,4 @@
-.batch-entry-heading,.batch-entry-actions { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+.batch-entry-heading { display:flex; align-items:center; justify-content:space-between; gap:12px; }
 #openBatchEntry { flex:none; display:grid; place-items:center; width:44px; height:44px; padding:0; }
 .batch-entry-content { width:min(96%, 68rem); max-width:none; }
 .batch-entry-content h2 { font-size:1.3rem; font-weight:700; margin-bottom:16px; }
@@ -43,10 +43,18 @@
 [data-batch-remove] { display:block; min-width:40px; min-height:44px; font-size:1.2rem; color:var(--text-secondary); }
 [data-batch-remove]:disabled { opacity:.35; }
 #batchAddRow { margin-top:12px; }
-#batchSummary { color:var(--text-secondary); font-size:.875rem; font-variant-numeric:tabular-nums; }
-.batch-entry-footer { min-width:0; margin-inline-start:auto; text-align:right; }
+#batchSummary { flex:1 1 15rem; margin:0; color:var(--text-secondary); font-size:.875rem; font-variant-numeric:tabular-nums; }
+#batchSubmit { margin-inline-start:auto; }
 #batchError { color:var(--expense-color); margin-block:12px; }
-.batch-entry-actions { margin-top:16px; flex-wrap:wrap; }
+.batch-entry-actions {
+  display:flex;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:10px 12px;
+  margin-top:16px;
+  padding-top:14px;
+  border-top:1px solid var(--border-color);
+}
 @media(max-width:767px) {
   .batch-sheet-hint { display:block; margin-bottom:8px; font-size:.82rem; color:var(--text-secondary); visibility:hidden; }
   #batchSheet.has-more-columns .batch-sheet-hint { visibility:visible; }
@@ -63,5 +71,6 @@
   #batchSheet tr > :is(th,td):first-child { position:sticky; left:0; z-index:1; }
   #batchSheet th:first-child { z-index:2; }
   #batchSheet th:nth-child(2) { width:95px; }
-  .batch-entry-actions { position:sticky; bottom:var(--screen-bottom); background:var(--bg-secondary); padding:10px 0; }
+  .batch-entry-actions { position:sticky; bottom:var(--screen-bottom); background:var(--bg-secondary); padding:12px 0 10px; }
+  #batchSummary { flex-basis:100%; }
 }
