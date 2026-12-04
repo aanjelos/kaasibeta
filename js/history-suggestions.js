@@ -24,12 +24,9 @@ function findHistorySuggestions(records, query, field, type, limit = 2) {
   }
   function configuration(el) {
     if (el.id === 'description' && document.getElementById('transactionType')?.value === 'transfer') {
-      const history = state.settings.transferDescriptions;
-      const saved = Array.isArray(history) ? history : [];
-      return { field:'description', records:[
-        ...saved.map((description, index) => ({ description, timestamp: Number.MAX_SAFE_INTEGER - index })),
-        ...(state.transactions || []).filter(row => row.type === 'expense' && row.category === getTransferFeeCategory())
-      ] };
+      const feeCategory = getTransferFeeCategory();
+      return { field:'description', type:'expense',
+        records:(state.transactions || []).filter(row => row.category === feeCategory) };
     }
     if (el.closest('#batchRows')) {
       const row = el.closest('tr');
