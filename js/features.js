@@ -618,6 +618,14 @@ async function handleTransactionSubmit(event) {
       state.transactions.push(feeTransaction);
     }
 
+    if (description) {
+      const history = state.settings.transferDescriptions;
+      const previous = Array.isArray(history) ? history : [];
+      const key = description.toLocaleLowerCase();
+      state.settings.transferDescriptions = [description, ...previous.filter(value =>
+        typeof value === "string" && value.trim().toLocaleLowerCase() !== key
+      )].slice(0, 25);
+    }
     await saveData();
     showNotification("Transfer successful.", "success");
     if (form.contains?.(document.activeElement)) document.activeElement.blur();

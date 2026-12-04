@@ -23,6 +23,14 @@ function findHistorySuggestions(records, query, field, type, limit = 2) {
     list?.remove(); list = null; input = null; rows = []; selected = -1;
   }
   function configuration(el) {
+    if (el.id === 'description' && document.getElementById('transactionType')?.value === 'transfer') {
+      const history = state.settings.transferDescriptions;
+      const saved = Array.isArray(history) ? history : [];
+      return { field:'description', records:[
+        ...saved.map((description, index) => ({ description, timestamp: Number.MAX_SAFE_INTEGER - index })),
+        ...(state.transactions || []).filter(row => row.type === 'expense' && row.category === getTransferFeeCategory())
+      ] };
+    }
     if (el.closest('#batchRows')) {
       const row = el.closest('tr');
       const type = row.querySelector('[name="type"]').value;
