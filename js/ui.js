@@ -789,7 +789,13 @@ if(typeof MutationObserver!=='undefined')new MutationObserver(records=>{
   requestAnimationFrame(()=>{keyboardRefreshPending=false;enhanceKeyboardControls();});
 }).observe(document.body,{childList:true,subtree:true});
 
+let modalHistoryBackPending = false;
+
 function openModalHelper(modalId, { trackHistory = true } = {}) {
+  if (trackHistory && modalHistoryBackPending) {
+    window.addEventListener("popstate", () => openModalHelper(modalId), { once: true });
+    return;
+  }
   if (trackHistory && typeof QuickTour !== "undefined") QuickTour.exit();
   const modal = $(`#${modalId}`);
   if (modal && modal.style.display !== "block") {
@@ -805,7 +811,7 @@ function openModalHelper(modalId, { trackHistory = true } = {}) {
     modal.style.display = "block";
     updateBodyScrollState();
     
-    if (trackHistory) {
+    if (trackHistory && history.state?.modalId !== modalId) {
       const currentOpenModals = [...(history.state?.openModals || []), modalId];
       history.pushState({ ...history.state, modalOpen: true, modalId, openModals: currentOpenModals,
         ...(modalId === "settingsModal" ? { settingsSection: null, settingsDepth: 0 } : {}) }, null, "");
@@ -818,6 +824,7 @@ function openModalHelper(modalId, { trackHistory = true } = {}) {
 }
 
 window.addEventListener("popstate", (event) => {
+  modalHistoryBackPending = false;
   const modalsToClose = [
     "milestonesModal", "confirmationModal", "formModal", "batchEntryModal", "subscriptionReminderModal", "upcomingPaymentsModal", "subscriptionsModal", "transactionDetailModal", "ccTransactionDetailModal", "ccHistoryModal", "cashCounterModal",
     "debtsViewModal", "receivablesViewModal", "transferMoneyModal",
@@ -894,7 +901,8 @@ function closeModal(modalId, { trackHistory = true } = {}) {
   }
   
   // Clean up history state if closed manually
-  if (wasOpen && trackHistory && history.state?.modalOpen && history.state.modalId === modalId) {
+  if (wasOpen && trackHistory && !modalHistoryBackPending && history.state?.modalOpen && history.state.modalId === modalId) {
+    modalHistoryBackPending = true;
     history.back();
   }
   if (wasOpen) restoreModalFocus(modalId);
