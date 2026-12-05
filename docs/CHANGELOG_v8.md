@@ -2,6 +2,10 @@
 
 Versioned features, bug fixes, and maintenance updates for Kaasi Beta, listed newest first. V8 development builds use `v7.<internal number>m` until the public V8 release. Earlier maintenance builds are in the [V7 changelog](v7%20Changelog/CHANGELOG_v7.md).
 
+## v7.635m
+
+- Made Enter accept the highlighted or first history suggestion across entry forms. Tab keeps the typed text and moves focus, and Escape closes the list.
+
 ## v7.634m
 
 - Let Enter accept the highlighted Batch Entry description suggestion, or the first suggestion when none is highlighted.
