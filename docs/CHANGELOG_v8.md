@@ -2,6 +2,10 @@
 
 Versioned features, bug fixes, and maintenance updates for Kaasi Beta, listed newest first. V8 development builds use `v7.<internal number>m` until the public V8 release. Earlier maintenance builds are in the [V7 changelog](v7%20Changelog/CHANGELOG_v7.md).
 
+## v7.637m
+
+- Aligned budget figures on Dashboard and All Transactions, with the percentage beside the budget name on mobile.
+
 ## v7.636m
 
 - Added read-only monthly budget progress below Category Distribution in All Transactions.

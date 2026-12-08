@@ -2472,8 +2472,10 @@ function renderMonthlyDetails(
       const percentage = limit > 0 ? spent / limit * 100 : 0;
       const tone = spent > limit ? "over" : percentage > 70 ? "near" : "safe";
       const used = percentage.toLocaleString(undefined, { maximumFractionDigits: 1 });
-      return `<li><div class="monthly-budget-heading"><strong>${escapeHTML(name)}</strong><span>${used}% used</span></div>
-        <p>${formatCurrency(spent)} of ${formatCurrency(limit)} spent</p>
+      return `<li><div class="budget-row-figures"><strong class="budget-row-name">${escapeHTML(name)}</strong>
+        <span class="budget-row-amount">${formatCurrency(spent)} spent</span>
+        <span class="budget-row-percent" aria-label="${used}% used">${used}%</span>
+        <span class="budget-row-cap" aria-label="Limit ${formatCurrency(limit)}">${formatCurrency(limit)}</span></div>
         <div class="monthly-budget-track" aria-hidden="true"><span data-tone="${tone}" style="width:${Math.max(0, Math.min(100, percentage))}%"></span></div></li>`;
     }).join("")}</ul>`;
     categorySection.appendChild(section);
@@ -5133,7 +5135,7 @@ function renderCategoryBudgets() {
     }
 
     const remaining = budget.limit - spent;
-    let statusText = isOver ? `${formatCurrency(Math.abs(remaining))} over limit` : `${formatCurrency(remaining)} left`;
+    const statusText = isOver ? `${formatCurrency(Math.abs(remaining))} over` : `${formatCurrency(remaining)} left`;
     const tooltipText = `Spent: ${formatCurrency(spent)} / Limit: ${formatCurrency(budget.limit)}`;
 
     // Check if there is already an element for this budget ID
@@ -5145,9 +5147,11 @@ function renderCategoryBudgets() {
       budgetItem.className = "group relative";
       budgetItem.dataset.budgetId = budget.id;
       budgetItem.innerHTML = `
-        <div class="flex justify-between items-end mb-2">
-          <span class="text-sm font-medium text-gray-200 truncate pr-2 budget-title"></span>
-          <span class="text-xs font-semibold budget-status whitespace-nowrap"></span>
+        <div class="budget-row-figures">
+          <span class="text-sm font-medium budget-title budget-row-name"></span>
+          <span class="budget-status budget-row-amount"></span>
+          <span class="budget-row-percent"></span>
+          <span class="budget-row-cap"></span>
         </div>
         <div class="w-full bg-gray-700 rounded-full h-2 overflow-hidden cursor-pointer hover:opacity-80 transition-opacity budget-progress-container">
           <div class="budget-progress h-2 rounded-full transition-all duration-500 ease-out" style="width: 0%"></div>
@@ -5167,16 +5171,23 @@ function renderCategoryBudgets() {
     const progressEl = budgetItem.querySelector(".budget-progress");
     const statusEl = budgetItem.querySelector(".budget-status");
     const titleEl = budgetItem.querySelector(".budget-title");
+    const percentEl = budgetItem.querySelector(".budget-row-percent");
+    const capEl = budgetItem.querySelector(".budget-row-cap");
+    const used = percent.toLocaleString(undefined, { maximumFractionDigits: 1 });
+    percentEl.textContent = `${used}%`;
+    percentEl.setAttribute("aria-label", `${used}% used`);
+    capEl.textContent = formatCurrency(budget.limit);
+    capEl.setAttribute("aria-label", `Limit ${capEl.textContent}`);
 
     if (statusEl) {
       if (!budget.categories || budget.categories.length === 0) {
-        statusEl.className = 'text-xs font-semibold budget-status whitespace-nowrap text-orange-500';
+        statusEl.className = 'budget-status budget-row-amount text-orange-500';
         statusEl.dataset.tooltip = "No categories assigned";
         statusEl.textContent = "⚠️ 0 Categories";
       } else {
-        statusEl.className = `text-xs font-semibold budget-status whitespace-nowrap ${isOver ? 'text-[#E74C3C]' : 'text-gray-400'}`;
+        statusEl.className = `budget-status budget-row-amount ${isOver ? 'text-[#E74C3C]' : ''}`;
         statusEl.dataset.tooltip = tooltipText;
-        statusEl.textContent = `${statusText} (${percent.toFixed(1)}%)`;
+        statusEl.textContent = statusText;
       }
     }
 
