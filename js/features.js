@@ -2468,7 +2468,7 @@ function renderMonthlyDetails(
   if (budgets.length) {
     const section = document.createElement("section");
     section.className = "monthly-budget-history";
-    section.innerHTML = `<h3>Budgets</h3><ul>${budgets.map(({name, spent, limit}) => {
+    section.innerHTML = `<h3>Budgets</h3><ul>${getSortedBudgets(budgets).map(({name, spent, limit}) => {
       const percentage = limit > 0 ? spent / limit * 100 : 0;
       const tone = spent > limit ? "over" : percentage > 70 ? "near" : "safe";
       const used = percentage.toLocaleString(undefined, { maximumFractionDigits: 1 });
@@ -2478,9 +2478,13 @@ function renderMonthlyDetails(
         <span class="budget-row-cap" aria-label="Limit ${formatCurrency(limit)}">${formatCurrency(limit)}</span></div>
         <div class="monthly-budget-track" aria-hidden="true"><span data-tone="${tone}" style="width:${Math.max(0, Math.min(100, percentage))}%"></span></div></li>`;
     }).join("")}</ul>`;
-    categorySection.appendChild(section);
+    const sidebar = document.createElement("div");
+    sidebar.className = "md:col-span-2 monthly-history-sidebar";
+    sidebar.append(categorySection, section);
+    contentGrid.appendChild(sidebar);
+  } else {
+    contentGrid.appendChild(categorySection);
   }
-  contentGrid.appendChild(categorySection);
   container.appendChild(contentGrid);
 }
 
@@ -5134,8 +5138,7 @@ function renderCategoryBudgets() {
       colorClass = "bg-orange-500"; // Amber/Orange
     }
 
-    const remaining = budget.limit - spent;
-    const statusText = isOver ? `${formatCurrency(Math.abs(remaining))} over` : `${formatCurrency(remaining)} left`;
+    const statusText = `${formatCurrency(spent)} spent`;
     const tooltipText = `Spent: ${formatCurrency(spent)} / Limit: ${formatCurrency(budget.limit)}`;
 
     // Check if there is already an element for this budget ID
@@ -5151,7 +5154,6 @@ function renderCategoryBudgets() {
           <span class="text-sm font-medium budget-title budget-row-name"></span>
           <span class="budget-status budget-row-amount"></span>
           <span class="budget-row-percent"></span>
-          <span class="budget-row-cap"></span>
         </div>
         <div class="w-full bg-gray-700 rounded-full h-2 overflow-hidden cursor-pointer hover:opacity-80 transition-opacity budget-progress-container">
           <div class="budget-progress h-2 rounded-full transition-all duration-500 ease-out" style="width: 0%"></div>
@@ -5172,12 +5174,9 @@ function renderCategoryBudgets() {
     const statusEl = budgetItem.querySelector(".budget-status");
     const titleEl = budgetItem.querySelector(".budget-title");
     const percentEl = budgetItem.querySelector(".budget-row-percent");
-    const capEl = budgetItem.querySelector(".budget-row-cap");
     const used = percent.toLocaleString(undefined, { maximumFractionDigits: 1 });
     percentEl.textContent = `${used}%`;
     percentEl.setAttribute("aria-label", `${used}% used`);
-    capEl.textContent = formatCurrency(budget.limit);
-    capEl.setAttribute("aria-label", `Limit ${capEl.textContent}`);
 
     if (statusEl) {
       if (!budget.categories || budget.categories.length === 0) {

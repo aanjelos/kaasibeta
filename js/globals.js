@@ -944,11 +944,11 @@ function isCategoryExcluded(categoryName, ruleKey) {
 // -------------
 
 // --- BUDGET SORTING HELPERS ---
-function getSortedBudgets() {
-  if (!state.budgets || state.budgets.length === 0) return [];
+function getSortedBudgets(budgets = state.budgets) {
+  if (!budgets?.length) return [];
   
   const sortOrder = state.settings?.budgetSortOrder || "added";
-  const budgetsCopy = [...state.budgets];
+  const budgetsCopy = [...budgets];
   
   if (sortOrder === "added") {
     return budgetsCopy;
@@ -972,8 +972,8 @@ function getSortedBudgets() {
     
     // Calculate spent amount for each budget in the current month
     budgetsCopy.forEach(b => {
-      let spent = 0;
-      if (b.categories && b.categories.length > 0) {
+      let spent = b.spent ?? 0;
+      if (b.spent === undefined && b.categories?.length) {
         state.transactions.forEach((t) => {
           if (t.type === "expense" && t.date.substring(0, 7) === currentMonthStr) {
             if (b.categories.includes(t.category)) {
