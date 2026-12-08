@@ -23,9 +23,10 @@ window.addEventListener('unhandledrejection', function(event) {
 // Defines global variables, helper functions, utility methods, and default state structures.
 const $ = (selector) => document.querySelector(selector);
 const $$ = (selector) => document.querySelectorAll(selector);
-const formatCurrency = (amount) => {
+const formatCurrency = (amount, fractionDigits = 2) => {
   if (typeof amount !== "number" || isNaN(amount)) amount = 0;
-  return `LKR\u00A0${amount.toFixed(2).replace(/\d(?=(\d{3})+\.)/g, "$&,")}`;
+  const [whole, fraction] = amount.toFixed(fractionDigits).split(".");
+  return `LKR\u00A0${whole.replace(/\B(?=(\d{3})+(?!\d))/g, ",")}${fraction ? "." + fraction : ""}`;
 };
 
 // Only new records use UUIDs; existing and imported IDs remain unchanged.

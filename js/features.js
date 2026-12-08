@@ -2471,11 +2471,11 @@ function renderMonthlyDetails(
     section.innerHTML = `<h3 class="text-lg font-semibold mb-3 text-center">Budgets</h3><ul>${getSortedBudgets(budgets).map(({name, spent, limit}) => {
       const percentage = limit > 0 ? spent / limit * 100 : 0;
       const tone = spent > limit ? "over" : percentage > 70 ? "near" : "safe";
-      const used = percentage.toLocaleString(undefined, { maximumFractionDigits: 1 });
+      const used = percentage.toLocaleString(undefined, { maximumFractionDigits: 0 });
       return `<li><div class="budget-row-figures"><strong class="budget-row-name">${escapeHTML(name)}</strong>
-        <span class="budget-row-amount">${formatCurrency(spent)} spent</span>
+        <span class="budget-row-amount">${formatCurrency(spent, 0)} spent</span>
         <span class="budget-row-percent" aria-label="${used}% used">${used}%</span>
-        <span class="budget-row-cap" aria-label="Limit ${formatCurrency(limit)}">${formatCurrency(limit)}</span></div>
+        <span class="budget-row-cap" aria-label="Limit ${formatCurrency(limit, 0)}">${formatCurrency(limit, 0)}</span></div>
         <div class="monthly-budget-track" aria-hidden="true"><span data-tone="${tone}" style="width:${Math.max(0, Math.min(100, percentage))}%"></span></div></li>`;
     }).join("")}</ul>`;
     const sidebar = document.createElement("div");
@@ -5139,7 +5139,7 @@ function renderCategoryBudgets() {
       colorClass = "bg-orange-500"; // Amber/Orange
     }
 
-    const statusText = `${formatCurrency(spent)} spent`;
+    const statusText = `${formatCurrency(spent, 0)} spent`;
     const tooltipText = `Spent: ${formatCurrency(spent)} / Limit: ${formatCurrency(budget.limit)}`;
 
     // Check if there is already an element for this budget ID
@@ -5175,7 +5175,7 @@ function renderCategoryBudgets() {
     const statusEl = budgetItem.querySelector(".budget-status");
     const titleEl = budgetItem.querySelector(".budget-title");
     const percentEl = budgetItem.querySelector(".budget-row-percent");
-    const used = percent.toLocaleString(undefined, { maximumFractionDigits: 1 });
+    const used = percent.toLocaleString(undefined, { maximumFractionDigits: 0 });
     percentEl.textContent = `${used}%`;
     percentEl.setAttribute("aria-label", `${used}% used`);
 
