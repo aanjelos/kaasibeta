@@ -25,6 +25,27 @@
   border-radius: var(--radius-lg);
   background: var(--bg-tertiary);
 }
+.monthly-budget-history {
+  border-top: 1px solid var(--border-color);
+  padding: 16px;
+  font-size: .875rem;
+  font-variant-numeric: tabular-nums;
+}
+.monthly-budget-history h3 { margin-bottom: 12px; font-size: 1rem; font-weight: 700; }
+.monthly-budget-history ul { display: grid; gap: 12px; }
+.monthly-budget-heading { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.monthly-budget-heading strong { overflow-wrap: anywhere; }
+.monthly-budget-heading span { flex: none; }
+.monthly-budget-history p { margin: 2px 0 6px; color: var(--text-secondary); overflow-wrap: anywhere; }
+.monthly-budget-track {
+  height: 5px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--text-secondary) 22%, transparent);
+}
+.monthly-budget-track span { display: block; height: 100%; border-radius: inherit; background: var(--income-color); }
+.monthly-budget-track [data-tone="near"] { background: var(--accent-primary); }
+.monthly-budget-track [data-tone="over"] { background: var(--expense-color); }
 @media (min-width: 1024px) {
   .monthly-category-distribution {
     position: sticky;

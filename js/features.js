@@ -2326,9 +2326,11 @@ function renderMonthlyDetails(
   }
   contentGrid.appendChild(transactionListSection);
 
+  const budgetMonth = `${year}-${String(month + 1).padStart(2, "0")}`;
+  const budgets = budgetMonth <= getCurrentDateString().slice(0, 7) ? monthlyBudgetProgress(state, budgetMonth) || [] : [];
   const categorySection = document.createElement("div");
   categorySection.className = "md:col-span-2 monthly-category-distribution";
-  if (transactionsToDisplay.length === 0 && !Object.values(categoryTotals).some(amount => amount > 0)) {
+  if (!budgets.length && transactionsToDisplay.length === 0 && !Object.values(categoryTotals).some(amount => amount > 0)) {
     categorySection.hidden = true;
     contentGrid.classList.add('monthly-empty-grid');
   }
@@ -2463,6 +2465,19 @@ function renderMonthlyDetails(
     categorySection.appendChild(noChartCard);
   }
 
+  if (budgets.length) {
+    const section = document.createElement("section");
+    section.className = "monthly-budget-history";
+    section.innerHTML = `<h3>Budgets</h3><ul>${budgets.map(({name, spent, limit}) => {
+      const percentage = limit > 0 ? spent / limit * 100 : 0;
+      const tone = spent > limit ? "over" : percentage > 70 ? "near" : "safe";
+      const used = percentage.toLocaleString(undefined, { maximumFractionDigits: 1 });
+      return `<li><div class="monthly-budget-heading"><strong>${escapeHTML(name)}</strong><span>${used}% used</span></div>
+        <p>${formatCurrency(spent)} of ${formatCurrency(limit)} spent</p>
+        <div class="monthly-budget-track" aria-hidden="true"><span data-tone="${tone}" style="width:${Math.max(0, Math.min(100, percentage))}%"></span></div></li>`;
+    }).join("")}</ul>`;
+    categorySection.appendChild(section);
+  }
   contentGrid.appendChild(categorySection);
   container.appendChild(contentGrid);
 }
