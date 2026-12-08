@@ -5139,7 +5139,8 @@ function renderCategoryBudgets() {
       colorClass = "bg-orange-500"; // Amber/Orange
     }
 
-    const statusText = `${formatCurrency(spent, 0)} spent`;
+    const remaining = budget.limit - spent;
+    const statusText = `${formatCurrency(Math.abs(remaining), 0)} ${isOver ? "over" : "left"}`;
     const tooltipText = `Spent: ${formatCurrency(spent)} / Limit: ${formatCurrency(budget.limit)}`;
 
     // Check if there is already an element for this budget ID
