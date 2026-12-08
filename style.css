@@ -32,8 +32,8 @@
   font-variant-numeric: tabular-nums;
 }
 .monthly-history-sidebar { display: grid; gap: 16px; align-self: start; min-width: 0; }
-.monthly-budget-history h3 { margin-bottom: 12px; font-size: 1rem; font-weight: 700; }
 .monthly-budget-history ul { display: grid; gap: 12px; }
+.monthly-budget-history .budget-row-name { font-size: .875rem; font-weight: 500; }
 .budget-row-figures {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);

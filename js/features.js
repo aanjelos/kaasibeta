@@ -2468,7 +2468,7 @@ function renderMonthlyDetails(
   if (budgets.length) {
     const section = document.createElement("section");
     section.className = "monthly-budget-history";
-    section.innerHTML = `<h3>Budgets</h3><ul>${getSortedBudgets(budgets).map(({name, spent, limit}) => {
+    section.innerHTML = `<h3 class="text-lg font-semibold mb-3 text-center">Budgets</h3><ul>${getSortedBudgets(budgets).map(({name, spent, limit}) => {
       const percentage = limit > 0 ? spent / limit * 100 : 0;
       const tone = spent > limit ? "over" : percentage > 70 ? "near" : "safe";
       const used = percentage.toLocaleString(undefined, { maximumFractionDigits: 1 });
