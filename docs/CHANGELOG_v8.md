@@ -2,6 +2,10 @@
 
 Versioned features, bug fixes, and maintenance updates for Kaasi Beta, listed newest first. V8 development builds use `v7.<internal number>m` until the public V8 release. Earlier maintenance builds are in the [V7 changelog](v7%20Changelog/CHANGELOG_v7.md).
 
+## v7.640m
+
+- Aligned the widths of the Budgets and Category Distribution cards.
+
 ## v7.639m
 
 - Matched the monthly Budgets card typography to Category Distribution.

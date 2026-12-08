@@ -2329,7 +2329,7 @@ function renderMonthlyDetails(
   const budgetMonth = `${year}-${String(month + 1).padStart(2, "0")}`;
   const budgets = budgetMonth <= getCurrentDateString().slice(0, 7) ? monthlyBudgetProgress(state, budgetMonth) || [] : [];
   const categorySection = document.createElement("div");
-  categorySection.className = "md:col-span-2 monthly-category-distribution";
+  categorySection.className = "monthly-category-distribution";
   if (!budgets.length && transactionsToDisplay.length === 0 && !Object.values(categoryTotals).some(amount => amount > 0)) {
     categorySection.hidden = true;
     contentGrid.classList.add('monthly-empty-grid');
@@ -2483,6 +2483,7 @@ function renderMonthlyDetails(
     sidebar.append(categorySection, section);
     contentGrid.appendChild(sidebar);
   } else {
+    categorySection.classList.add("md:col-span-2");
     contentGrid.appendChild(categorySection);
   }
   container.appendChild(contentGrid);
