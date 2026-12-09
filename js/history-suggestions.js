@@ -198,8 +198,8 @@ function findHistorySuggestions(records, query, field, type, limit = 2) {
       const option = list.children[selected];
       if (option.offsetTop < list.scrollTop) list.scrollTop = option.offsetTop;
       else if (option.offsetTop+option.offsetHeight > list.scrollTop+list.clientHeight) list.scrollTop = option.offsetTop+option.offsetHeight-list.clientHeight;
-    } else if (event.key==='Enter') {
-      event.preventDefault();event.stopImmediatePropagation();pick(Math.max(0, selected));
-    } else if (event.key==='Tab') close();
+    } else if (event.key==='Enter' && selected>=0) {
+      event.preventDefault();event.stopImmediatePropagation();pick(selected);
+    } else if (event.key==='Tab' || event.key==='Enter') close();
   },true);
 })();
