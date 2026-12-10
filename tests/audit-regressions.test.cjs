@@ -777,17 +777,22 @@ test('user labels and record IDs render as data rather than HTML or inline JavaS
   assert.ok(!html.includes('onclick='));
 });
 
-test('date defaults are today on launch while visibility changes preserve unfinished dates', () => {
+test('Add Entry follows today until a manually selected date is retained', () => {
   const r = runtime();
   for (const name of ['applyAppearance', 'setupMonthlyView', 'setupMobileDropdown', 'setupDeleteSlider', 'displayAppVersion', 'updateCcDashboardSectionVisibility']) r.context[name] = () => {};
   r.context.initializeUI();
   assert.equal(r.element('#date').value, r.context.getCurrentDateString());
-  r.element('#date').value = '2026-01-15'; r.element('#ccDate').value = '2026-02-20';
+  r.context.getCurrentDateString = () => '2026-01-16';
   r.context.document.visibilityState = 'visible';
+  for (const callback of r.documentEvents.get('visibilitychange') || []) callback();
+  assert.equal(r.element('#date').value, '2026-01-16');
+  r.element('#date').value = '2026-01-15'; r.element('#ccDate').value = '2026-02-20';
+  for (const callback of r.element('#date').events.get('input')) callback();
   for (const callback of r.documentEvents.get('visibilitychange') || []) callback();
   assert.equal(r.element('#date').value, '2026-01-15'); assert.equal(r.element('#ccDate').value, '2026-02-20');
   r.context.initializeUI(true);
-  assert.equal(r.element('#date').value, r.context.getCurrentDateString());
+  assert.equal(r.element('#date').value, '2026-01-15');
+  assert.equal(r.element('#date').defaultValue, '2026-01-15');
 });
 
 function receivableEdit(values = {}) {

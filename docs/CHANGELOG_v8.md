@@ -2,6 +2,10 @@
 
 Versioned features, bug fixes, and maintenance updates for Kaasi Beta, listed newest first. V8 development builds use `v7.<internal number>m` until the public V8 release. Earlier maintenance builds are in the [V7 changelog](v7%20Changelog/CHANGELOG_v7.md).
 
+## v7.644m
+
+- Kept the chosen Add Entry date for the session and updated untouched dates at local midnight.
+
 ## v7.643m
 
 - Let forms handle Enter normally unless a history suggestion is highlighted.

@@ -3,6 +3,31 @@
  * Main entry point and initialization logic for the application.
  * Sets up UI, event listeners, and coordinates core components.
  */
+function initializeAddEntryDate(input) {
+  let manuallySet = false;
+  let midnightTimer;
+  const rememberDate = () => {
+    if (!input.value) return;
+    manuallySet = true;
+    input.defaultValue = input.value;
+  };
+  const syncDate = () => {
+    clearTimeout(midnightTimer);
+    if (manuallySet) return;
+    input.value = input.defaultValue = getCurrentDateString();
+    const midnight = new Date();
+    midnight.setHours(24, 0, 0, 0);
+    midnightTimer = setTimeout(syncDate, Math.max(1, midnight.getTime() - Date.now()));
+  };
+  input.addEventListener("input", rememberDate);
+  input.addEventListener("change", rememberDate);
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible") syncDate();
+  });
+  window.addEventListener("pageshow", syncDate);
+  syncDate();
+}
+
 function initializeUI(isRefresh = false) {
   if (typeof Milestones !== 'undefined') Milestones.baseline(state);
   if (window.uiInitialized && !isRefresh) return;
@@ -37,7 +62,7 @@ function initializeUI(isRefresh = false) {
 
   const bindOnce = !window.uiListenersInitialized;
   const mainDateInput = $("#date");
-  if (mainDateInput) mainDateInput.value = getCurrentDateString();
+  if (mainDateInput && bindOnce) initializeAddEntryDate(mainDateInput);
   const mainCcDateInput = $("#ccDate");
   if (mainCcDateInput) mainCcDateInput.value = getCurrentDateString();
 

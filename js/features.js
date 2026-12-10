@@ -722,9 +722,6 @@ async function handleTransactionSubmit(event) {
     categorySelect.value = "";
   }
 
-  const dateInput = form.querySelector("#date");
-  if (dateInput) dateInput.value = getCurrentDateString(); // Use local date
-
   const transactionTypeSelect = form.querySelector("#transactionType");
   if (transactionTypeSelect) {
     transactionTypeSelect.dispatchEvent(new Event("change"));
