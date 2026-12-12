@@ -2,6 +2,10 @@
 
 Versioned features, bug fixes, and maintenance updates for Kaasi Beta, listed newest first. V8 development builds use `v7.<internal number>m` until the public V8 release. Earlier maintenance builds are in the [V7 changelog](v7%20Changelog/CHANGELOG_v7.md).
 
+## v7.650m
+
+- Check for updates earlier and show a dismissible banner during startup sync. Enable updates after sync and give them priority over routine reminders.
+
 ## v7.649m
 
 - Open account shortcuts in the current month. Change the date range in Advanced Filters while keeping the selected account.

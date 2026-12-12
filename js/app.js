@@ -915,6 +915,7 @@ let deferredPrompt;
 async function applyKaasiUpdate(reg, button) {
   if (button.disabled) return;
   if (!kaasiUpdateNoticeSafe()) return refreshKaasiUpdateNotice();
+  updateApplying = true;
   button.disabled = true;
   button.textContent = "Updating…";
   let cleanup = () => {};
@@ -948,6 +949,7 @@ async function applyKaasiUpdate(reg, button) {
     showNotification("The update could not finish. Please close other Kaasi tabs, then refresh and retry.", "error");
   } finally {
     cleanup();
+    updateApplying = false;
     button.disabled = false;
     button.textContent = "Update Kaasi";
     refreshKaasiUpdateNotice();
@@ -955,11 +957,18 @@ async function applyKaasiUpdate(reg, button) {
 }
 
 let updateFirstShownAt;
+let updateApplying = false;
+let updateCheckDeadline = 0;
+function updateWaitingForSync() {
+  return window.cloudSessionCheckPending || window.cloudSyncPriorityPending || cloudSyncBusy;
+}
 function kaasiUpdateNoticeSafe() {
+  return canShowUpdateNotice() && !updateWaitingForSync();
+}
+function canShowUpdateNotice() {
   if (!storageStartupReady || storageActionPending || KaasiStorage.stale || !window.uiInitialized ||
-      !state.settings?.initialSetupDone || document.visibilityState === 'hidden' ||
-      window.cloudSessionCheckPending || window.cloudSyncPriorityPending) return false;
-  return !isAppLocked() && !storageOperationPending && !cloudSyncBusy &&
+      !state.settings?.initialSetupDone || document.visibilityState === 'hidden') return false;
+  return !isAppLocked() && !storageOperationPending &&
     !document.querySelector('dialog[open]') &&
     ![...document.querySelectorAll('.modal')].some(modal=>getComputedStyle(modal).display!=='none') &&
     document.getElementById('storageScreen')?.hidden!==false &&
@@ -978,17 +987,27 @@ function hasPendingInlineNote() {
 function refreshKaasiUpdateNotice() {
   const notice=document.getElementById('appUpdateNotice');
   if (!notice) return;
-  notice.hidden = !kaasiUpdateNoticeSafe();
-  if (!notice.hidden) updateFirstShownAt ??= Date.now();
+  notice.hidden = notice.dataset.dismissed === 'true' || !canShowUpdateNotice();
+  if (notice.hidden || updateApplying) return;
+  const button = notice.querySelector('.btn');
+  const waiting = updateWaitingForSync();
+  button.disabled = waiting;
+  const text = waiting ? (cloudSyncBusy ? "Finishing Sync…" : "Checking Sync…") : "Update Kaasi";
+  if (button.textContent !== text) button.textContent = text;
+  if (!waiting && updateFirstShownAt === undefined) {
+    updateFirstShownAt = Date.now();
+    setTimeout(() => Subscriptions.scheduleReminder(), 5000);
+  }
 }
 function startupReminderReady() {
-  if (!kaasiUpdateNoticeSafe()) return false;
+  if (!kaasiUpdateNoticeSafe() || updateApplying || Date.now() < updateCheckDeadline) return false;
   // Give the optional update a head start without making it mandatory.
-  return !document.querySelector('#appUpdateNotice button:disabled') &&
-    (updateFirstShownAt === undefined || Date.now() - updateFirstShownAt >= 5000);
+  return updateFirstShownAt === undefined || Date.now() - updateFirstShownAt >= 5000;
 }
 if ("serviceWorker" in navigator) {
-  window.addEventListener("load", () => {
+  // Start alongside dashboard initialization. Bound the wait for routine reminders offline.
+  updateCheckDeadline = Date.now() + 1500;
+  function registerKaasiWorker() {
     navigator.serviceWorker.register("sw.js", { updateViaCache: 'none' }).then((reg) => {
       console.log("Service Worker registered successfully.", reg);
       const offerUpdate = () => {
@@ -1001,7 +1020,19 @@ if ("serviceWorker" in navigator) {
         const button = document.createElement("button");
         button.type = "button"; button.className = "btn btn-secondary"; button.textContent = "Update Kaasi";
         button.onclick = () => applyKaasiUpdate(reg, button);
-        notice.append(label, button);
+        const dismiss = document.createElement("button");
+        dismiss.type = "button";
+        dismiss.setAttribute("aria-label", "Dismiss update until next launch");
+        dismiss.textContent = "×";
+        dismiss.onclick = () => {
+          if (updateApplying) return;
+          notice.dataset.dismissed = "true";
+          notice.hidden = true;
+          updateFirstShownAt = undefined;
+          Subscriptions.scheduleReminder();
+        };
+        notice.append(label, button, dismiss);
+        updateCheckDeadline = 0;
         document.body.appendChild(notice);
         const refresh=refreshKaasiUpdateNotice;
         refresh();
@@ -1010,12 +1041,15 @@ if ("serviceWorker" in navigator) {
         document.addEventListener('visibilitychange', refresh);
         document.querySelectorAll('.modal, dialog, #pinLockOverlay, #storageScreen, #cloudRestoreOverlay').forEach(element=>observer.observe(element,{attributes:true,attributeFilter:['style','class','hidden','open']}));
       };
+      const watchInstallation = () => reg.installing?.addEventListener("statechange", offerUpdate);
+      reg.addEventListener("updatefound", watchInstallation);
+      watchInstallation();
       offerUpdate();
-      reg.addEventListener("updatefound", () => reg.installing?.addEventListener("statechange", offerUpdate));
     }).catch((err) => {
       console.error("Service Worker registration failed:", err);
     });
-  });
+  }
+  registerKaasiWorker();
 }
 
 window.addEventListener("beforeinstallprompt", (e) => {

@@ -821,9 +821,9 @@ function automaticCloudSyncEnabled() {
 }
 function scheduleAutomaticCloudSync(delay = 500) {
   clearTimeout(automaticCloudSyncTimer);
-  window.cloudSyncPriorityPending = false;
-  if (window.cloudSessionCheckPending || !automaticCloudSyncEnabled() || settingsCloudSyncDeferred()) return;
-  window.cloudSyncPriorityPending = true;
+  window.cloudSyncPriorityPending = !window.cloudSessionCheckPending && automaticCloudSyncEnabled() && !settingsCloudSyncDeferred();
+  if (typeof refreshKaasiUpdateNotice === 'function') refreshKaasiUpdateNotice();
+  if (!window.cloudSyncPriorityPending) return;
   const scheduled = automaticCloudSyncTimer = setTimeout(async () => {
     try { await runAutomaticCloudSync(); }
     finally {

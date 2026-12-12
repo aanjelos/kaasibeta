@@ -234,15 +234,26 @@ test('monthly reminder field is optional for old backups, validated and included
   }
 });
 
-test('startup waits for storage, unlock, session and sync before update, then rechecks backup eligibility',()=>{
+test('startup shows updates during sync, waits to enable them, then rechecks backup eligibility',()=>{
   const r=runtime(),c=r.context;
   c.document.querySelector=()=>null;
   c.uiInitialized=true;
   const notice=r.element('#appUpdateNotice');
-  for(const flag of ['storageActionPending','kaasiAppLocked','cloudSessionCheckPending','cloudSyncPriorityPending','storageOperationPending']){
+  const button = r.element('#updateButton');
+  notice.querySelector = () => button;
+  for(const flag of ['storageActionPending','kaasiAppLocked','storageOperationPending']){
     c[flag]=true;c.refreshKaasiUpdateNotice();assert.equal(notice.hidden,true,flag);c[flag]=false;
   }
+  for (const flag of ['cloudSessionCheckPending','cloudSyncPriorityPending']) {
+    c[flag] = true;
+    c.refreshKaasiUpdateNotice();
+    assert.equal(notice.hidden, false);
+    assert.equal(button.disabled, true);
+    assert.equal(c.startupReminderReady(), false);
+    c[flag] = false;
+  }
   c.refreshKaasiUpdateNotice();assert.equal(notice.hidden,false);
+  assert.equal(button.disabled, false);
   let shown=0;
   c.showBackupReminderPopup=()=>shown++;
   c.checkAndTriggerBackupReminder();
@@ -417,7 +428,7 @@ test('balance shortcuts ignore text selections, pointer drags and comparison cli
   assert.equal(calls.length,0);
   click(tap);
   assert.equal(calls[0].shortcut.accountId,'cash');
-  assert.equal(calls[0].shortcut.range,'allTime');
+  assert.equal(calls[0].shortcut.range,'none');
   assert.match(r.context.spendingIndicator(200,120,'yesterday'),/80.00 more than yesterday/);
   assert.equal(r.context.spendingIndicator(120,120,'yesterday'),'');
 });
