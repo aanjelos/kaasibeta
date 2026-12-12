@@ -591,7 +591,7 @@ function renderMonthlyOverviewChart() {
     const dailyExpenseData = new Array(daysInMonth).fill(0);
 
     state.transactions.forEach((t) => {
-      const tDate = new Date(t.date);
+      const tDate = localCalendarDate(t.date);
       if (
         t.type === "expense" &&
         tDate.getMonth() === currentMonth &&
@@ -634,7 +634,7 @@ function renderMonthlyOverviewChart() {
       let monthlyIncome = 0;
       let monthlyExpense = 0;
       state.transactions.forEach((t) => {
-        const tDate = new Date(t.date);
+        const tDate = localCalendarDate(t.date);
         if (isNaN(tDate.getTime())) return;
         if (tDate.getFullYear() === year && tDate.getMonth() === month) {
           if (t.type === "income") monthlyIncome += t.amount;
@@ -697,7 +697,13 @@ function renderMonthlyOverviewChart() {
   }
   canvas.setAttribute('role', 'img');
   canvas.setAttribute('aria-label', `${chartTitleEl?.textContent || 'Dashboard chart'}. Exact values follow in the chart data table.`);
+  const tooltipTitle = items => {
+    if (!dailyView || !items.length) return items[0]?.label;
+    const day = new Date(periodDate.getFullYear(), periodDate.getMonth(), items[0].dataIndex + 1);
+    return day.toLocaleDateString(undefined, { month: "short", day: "numeric" });
+  };
   const renderSignature = JSON.stringify({
+    periodLabel,
     mode: dashboardChartState, labels: chartLabels, datasets: chartDatasets, reducedMotion,
     chartGridColor, chartTickColor, chartLegendColor, chartTooltipBg, chartTooltipText
   });
@@ -732,6 +738,7 @@ function renderMonthlyOverviewChart() {
       monthlyOverviewChartInstance.options.plugins.tooltip.backgroundColor = chartTooltipBg;
       monthlyOverviewChartInstance.options.plugins.tooltip.titleColor = chartTooltipText;
       monthlyOverviewChartInstance.options.plugins.tooltip.bodyColor = chartTooltipText;
+      monthlyOverviewChartInstance.options.plugins.tooltip.callbacks.title = tooltipTitle;
     }
     
     monthlyOverviewChartInstance.options.animation = reducedMotion ? false : { duration: 400, easing: "easeOutQuart" };
@@ -810,12 +817,7 @@ function renderMonthlyOverviewChart() {
             boxHeight: 8,
             boxPadding: 4,
             callbacks: {
-              title(items) {
-                if (dashboardChartState !== "monthly" || !items.length) return items[0]?.label;
-                const today = getAppCalendarDate();
-                const day = new Date(today.getFullYear(), today.getMonth(), items[0].dataIndex + 1);
-                return day.toLocaleDateString(undefined, { month: "short", day: "numeric" });
-              },
+              title: tooltipTitle,
               label: (c) =>
                 `${c.dataset.label || ""}: ${formatCurrency(c.parsed.y)}`,
             },

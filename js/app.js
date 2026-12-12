@@ -3,24 +3,35 @@
  * Main entry point and initialization logic for the application.
  * Sets up UI, event listeners, and coordinates core components.
  */
-function initializeRepeatEntryDate(input) {
-  let manuallySet = false;
+function initializeDashboardCalendar() {
+  const automatic = new Set([$("#date"), $("#ccDate")].filter(Boolean));
+  for (const input of automatic) {
+    const rememberDate = () => {
+      if (!input.value) return;
+      automatic.delete(input);
+      input.defaultValue = input.value;
+    };
+    input.addEventListener("input", rememberDate);
+    input.addEventListener("change", rememberDate);
+  }
+  let day;
   let midnightTimer;
-  const rememberDate = () => {
-    if (!input.value) return;
-    manuallySet = true;
-    input.defaultValue = input.value;
-  };
   const syncDate = () => {
     clearTimeout(midnightTimer);
-    if (manuallySet) return;
-    input.value = input.defaultValue = getCurrentDateString();
     const midnight = new Date();
     midnight.setHours(24, 0, 0, 0);
     midnightTimer = setTimeout(syncDate, Math.max(1, midnight.getTime() - Date.now()));
+    const today = getCurrentDateString();
+    if (day === today) return;
+    for (const input of automatic) input.value = input.defaultValue = today;
+    const previous = day;
+    day = today;
+    if (previous && previous.slice(0, 4) !== today.slice(0, 4)) {
+      const year = $("#monthlyViewModal")?.style.display === "block" ? Number($("#yearSelector").value) : Number(today.slice(0, 4));
+      populateHistoryYears(year);
+    }
+    if (previous && !isAppLocked()) renderDashboard();
   };
-  input.addEventListener("input", rememberDate);
-  input.addEventListener("change", rememberDate);
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "visible") syncDate();
   });
@@ -58,10 +69,7 @@ function initializeUI(isRefresh = false) {
   }
 
   const bindOnce = !window.uiListenersInitialized;
-  const mainDateInput = $("#date");
-  if (mainDateInput && bindOnce) initializeRepeatEntryDate(mainDateInput);
-  const mainCcDateInput = $("#ccDate");
-  if (mainCcDateInput && bindOnce) initializeRepeatEntryDate(mainCcDateInput);
+  if (bindOnce) initializeDashboardCalendar();
 
   populateDropdowns();
   renderDashboard();
@@ -223,8 +231,8 @@ function initializeUI(isRefresh = false) {
     if (activeTab) {
       const month = parseInt(activeTab.dataset.month);
       const year = parseInt(activeTab.dataset.year);
-      const firstDay = new Date(year, month, 1).toLocaleDateString("en-CA");
-      const lastDay = new Date(year, month + 1, 0).toLocaleDateString("en-CA");
+      const firstDay = calendarDateString(new Date(year, month, 1));
+      const lastDay = calendarDateString(new Date(year, month + 1, 0));
       
       if ($("#filterStartDate")) $("#filterStartDate").value = firstDay;
       if ($("#filterEndDate")) $("#filterEndDate").value = lastDay;
@@ -391,8 +399,8 @@ function initializeUI(isRefresh = false) {
             break;
         }
         
-        if (filterStartDate) filterStartDate.value = start.toLocaleDateString("en-CA");
-        if (filterEndDate) filterEndDate.value = end.toLocaleDateString("en-CA");
+        if (filterStartDate) filterStartDate.value = calendarDateString(start);
+        if (filterEndDate) filterEndDate.value = calendarDateString(end);
       }
       
       if (typeof triggerSearch === 'function') triggerSearch();

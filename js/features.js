@@ -6,7 +6,7 @@
 function populateYearSelector(transactionsArray, yearSelectorElement, currentYear, selectedYear) {
   const years = new Set(
     (transactionsArray || []).map((t) => {
-      const d = new Date(t.date);
+      const d = localCalendarDate(t.date);
       return isNaN(d.getFullYear()) ? currentYear : d.getFullYear();
     })
   );
@@ -100,8 +100,7 @@ function renderRecentTransactions() {
   const recent = [...state.transactions]
     .sort(
       (a, b) =>
-        new Date(b.date).setHours(0, 0, 0, 0) -
-          new Date(a.date).setHours(0, 0, 0, 0) || b.timestamp - a.timestamp
+        localCalendarDate(b.date) - localCalendarDate(a.date) || b.timestamp - a.timestamp
     )
     .slice(0, 6);
 
@@ -124,7 +123,7 @@ function renderRecentTransactions() {
     const isIncome = t.type === "income";
     const textColorClass = isIncome ? "text-income" : "text-expense";
 
-    let subDetailText = `${new Date(t.date).toLocaleDateString([], {
+    let subDetailText = `${localCalendarDate(t.date).toLocaleDateString([], {
       day: "2-digit",
       month: "short",
     })}`; // Date first
@@ -259,7 +258,7 @@ function renderDebtList() {
           </div>
           ${progressBarHtml}
           <div class="flex justify-between items-center text-xs text-gray-500 mt-1">
-            <span>Due: ${new Date(d.dueDate).toLocaleDateString()}</span>
+            <span>Due: ${localCalendarDate(d.dueDate).toLocaleDateString()}</span>
             <div class="edit-btn-container">
               <button class="text-expense" aria-label="Pay debt" data-tooltip="Pay" data-record-action="payDebt" data-record-id="${escapeHTML(d.id)}"><i class="fas fa-money-bill-transfer" aria-hidden="true"></i></button>
               <button class="record-edit-action" aria-label="Edit debt" data-tooltip="Edit" data-record-action="editDebt" data-record-id="${escapeHTML(d.id)}"><i class="fas fa-edit" aria-hidden="true"></i></button>
@@ -409,7 +408,7 @@ function renderReceivableList() {
           </div>
           ${progressBarHtml}
           <div class="flex justify-between items-center text-xs text-gray-500 mt-1">
-            <span>Given: ${new Date(r.dateGiven).toLocaleDateString()}</span>
+            <span>Given: ${localCalendarDate(r.dateGiven).toLocaleDateString()}</span>
             <div class="edit-btn-container">
               <button class="text-income" aria-label="Receive payment" data-tooltip="Receive" data-record-action="receivePayment" data-record-id="${escapeHTML(r.id)}"><i class="fas fa-hand-holding-dollar" aria-hidden="true"></i></button>
               <button class="record-edit-action" aria-label="Edit receivable" data-tooltip="Edit" data-record-action="editReceivable" data-record-id="${escapeHTML(r.id)}"><i class="fas fa-edit" aria-hidden="true"></i></button>
@@ -442,9 +441,9 @@ function renderInstallmentList() {
   if (!list) return;
   list.innerHTML = "";
   const sortedInstallments = [...state.installments].sort((a, b) => {
-    const endDateA = new Date(a.startDate);
+    const endDateA = localCalendarDate(a.startDate);
     endDateA.setMonth(endDateA.getMonth() + a.totalMonths);
-    const endDateB = new Date(b.startDate);
+    const endDateB = localCalendarDate(b.startDate);
     endDateB.setMonth(endDateB.getMonth() + b.totalMonths);
     return endDateA - endDateB;
   });
@@ -455,7 +454,7 @@ function renderInstallmentList() {
   }
 
   sortedInstallments.forEach((i) => {
-    const endDate = new Date(i.startDate);
+    const endDate = localCalendarDate(i.startDate);
     endDate.setMonth(endDate.getMonth() + i.totalMonths);
     const daysLeft = getDaysLeft(endDate);
     let daysLeftText =
@@ -758,7 +757,7 @@ function openTransactionDetailModal(transactionId, skipHistory = false) {
     <div class="bg-gray-700/30 rounded-lg p-4 space-y-2 mb-6">
       <div class="flex justify-between items-center py-2 border-b border-gray-700/50">
         <span class="text-gray-400">Date</span>
-        <span class="font-medium">${new Date(transaction.date).toLocaleDateString([], { weekday: 'short', year: 'numeric', month: 'short', day: 'numeric' })}</span>
+        <span class="font-medium">${localCalendarDate(transaction.date).toLocaleDateString([], { weekday: 'short', year: 'numeric', month: 'short', day: 'numeric' })}</span>
       </div>
       <div class="flex justify-between items-center py-2 border-b border-gray-700/50">
         <span class="text-gray-400">Account</span>
@@ -831,7 +830,7 @@ function openCcTransactionDetailModal(transactionId, skipHistory = false) {
     <div class="bg-gray-700/30 rounded-lg p-4 space-y-2 mb-6">
       <div class="flex justify-between items-center py-2 border-b border-gray-700/50">
         <span class="text-gray-400">Date</span>
-        <span class="font-medium">${new Date(transaction.date).toLocaleDateString([], { weekday: 'short', year: 'numeric', month: 'short', day: 'numeric' })}</span>
+        <span class="font-medium">${localCalendarDate(transaction.date).toLocaleDateString([], { weekday: 'short', year: 'numeric', month: 'short', day: 'numeric' })}</span>
       </div>
       <div class="flex justify-between items-center py-2 border-b border-gray-700/50">
         <span class="text-gray-400">Category</span>
@@ -1659,7 +1658,7 @@ function updateHistoryMonthAvailability() {
 
   const monthsWithEntries = new Set();
   for (const transaction of state.transactions) {
-    const date = new Date(transaction.date);
+    const date = localCalendarDate(transaction.date);
     monthsWithEntries.add(`${date.getFullYear()}-${date.getMonth()}`);
   }
   for (const note of state.dailyNotes || []) {
@@ -1736,6 +1735,28 @@ function renderMonthTabs(year) {
 }
 
 let monthlyHistoryObserver;
+function previousSpendingPeriod(year, month, start, end, preset) {
+  if (preset === "allTime" || Boolean(start) !== Boolean(end)) return null;
+  const first = start ? localCalendarDate(start) : new Date(year, month, 1);
+  const last = end ? localCalendarDate(end) : new Date(year, month + 1, 0);
+  if (!(last >= first)) return null;
+  const y = first.getFullYear(), m = first.getMonth();
+  let from, to;
+  if (preset === "ytd" || preset === "lastYear") {
+    from = new Date(y - 1, 0, 1);
+    to = new Date(y - 1, last.getMonth(), Math.min(last.getDate(), new Date(y - 1, last.getMonth() + 1, 0).getDate()));
+  } else if (first.getDate() === 1 && last.getDate() === new Date(last.getFullYear(), last.getMonth()+1, 0).getDate()) {
+    const months = (last.getFullYear() - y) * 12 + last.getMonth() - m + 1;
+    from = new Date(y, m - months, 1);
+    to = new Date(y, m, 0);
+  } else {
+    const days = calendarDayNumber(last) - calendarDayNumber(first) + 1;
+    from = new Date(y, m, first.getDate() - days);
+    to = new Date(y, m, first.getDate() - 1);
+  }
+  return { start: calendarDateString(from), end: calendarDateString(to) };
+}
+
 function renderMonthlyDetails(
   month,
   year,
@@ -1792,8 +1813,8 @@ function renderMonthlyDetails(
   
   const searchLower = searchTerm ? searchTerm.toLowerCase() : "";
 
-  const defaultStartDate = new Date(year, month, 1).toLocaleDateString("en-CA");
-  const defaultEndDate = new Date(year, month + 1, 0).toLocaleDateString("en-CA");
+  const defaultStartDate = calendarDateString(new Date(year, month, 1));
+  const defaultEndDate = calendarDateString(new Date(year, month + 1, 0));
 
   const dateRangeInput = $("#filterDateRange");
   const filterTypeInput = $("#filterType");
@@ -1816,8 +1837,8 @@ function renderMonthlyDetails(
     allTabs.forEach(btn => {
       const btnMonth = parseInt(btn.dataset.month);
       const btnYear = parseInt(btn.dataset.year);
-      const btnStart = new Date(btnYear, btnMonth, 1).toLocaleDateString("en-CA");
-      const btnEnd = new Date(btnYear, btnMonth + 1, 0).toLocaleDateString("en-CA");
+      const btnStart = calendarDateString(new Date(btnYear, btnMonth, 1));
+      const btnEnd = calendarDateString(new Date(btnYear, btnMonth + 1, 0));
 
       let overlap = true;
       if (filterStartDate && btnEnd < filterStartDate) overlap = false;
@@ -1852,9 +1873,7 @@ function renderMonthlyDetails(
     const localDate = new Date(date + "T00:00:00");
     return localDate.getFullYear() === year && localDate.getMonth() === month;
   };
-  const distributionTransactions = state.transactions.filter((t) => {
-    if (isNaN(new Date(t.date + "T00:00:00").getTime()) || !isDateInHistory(t.date)) return false;
-
+  const matchesFilters = t => {
     // 2. Type Check
     if (filterType !== "all" && t.type !== filterType) return false;
 
@@ -1881,7 +1900,9 @@ function renderMonthlyDetails(
     }
 
     return true;
-  });
+  };
+  const distributionTransactions = state.transactions.filter(t =>
+    isDateInHistory(t.date) && Number.isFinite(localCalendarDate(t.date).getTime()) && matchesFilters(t));
   const knownCategories = new Set(state.categories || []);
   const distributionCategory = transaction => knownCategories.has(transaction.category) ? transaction.category : "Other";
   const matchesSelectedCategories = transaction => selectedCategories.has(transaction.category) ||
@@ -1891,8 +1912,7 @@ function renderMonthlyDetails(
 
   transactionsToDisplay.sort(
     (a, b) =>
-      new Date(b.date).setHours(0, 0, 0, 0) -
-        new Date(a.date).setHours(0, 0, 0, 0) || b.timestamp - a.timestamp
+      localCalendarDate(b.date) - localCalendarDate(a.date) || b.timestamp - a.timestamp
   );
 
   // --- Summary calculations are now based on the FILTERED transaction pool ---
@@ -1905,34 +1925,21 @@ function renderMonthlyDetails(
     categoryTotals[category] = (categoryTotals[category] || 0) + transaction.amount;
   }
 
-  // For the last month comparison, we'll keep it strictly to the previous month of the selected tab
-  let lastMonthTotalExpense = 0;
-  const lastMonthDate = new Date(year, month - 1, 1);
-  state.transactions
-    .filter((t) => {
-      const tDate = new Date(t.date + "T00:00:00");
-      const isExcluded = isCategoryExcluded(t.category || "Other", 'excludeFromMonthlyTotals');
-      return (
-        t.type === "expense" &&
-        !isExcluded &&
-        !isNaN(tDate.getTime()) &&
-        tDate.getFullYear() === lastMonthDate.getFullYear() &&
-        tDate.getMonth() === lastMonthDate.getMonth()
-      );
-    })
-    .forEach((t) => (lastMonthTotalExpense += t.amount));
+  const previous = previousSpendingPeriod(year, month, filterStartDate, filterEndDate, dateRangeInput?.value);
+  const countsAsExpense = t => t.type === "expense" && !isCategoryExcluded(t.category || "Other", 'excludeFromMonthlyTotals');
+  let previousExpense = 0;
+  if (previous) {
+    for (const t of state.transactions) {
+      if (t.date >= previous.start && t.date <= previous.end && countsAsExpense(t) &&
+          matchesFilters(t) && (isAllCategories || matchesSelectedCategories(t))) previousExpense += t.amount;
+    }
+  }
 
   transactionsToDisplay.forEach((t) => {
     if (t.type === "income") {
       totalIncome += t.amount;
-    } else if (t.type === "expense") {
-      const category = t.category || "Other";
-      const isExcluded = isCategoryExcluded(category, 'excludeFromMonthlyTotals');
-      
-      if (!isExcluded) {
-        totalExpense += t.amount;
-      }
-      
+    } else if (countsAsExpense(t)) {
+      totalExpense += t.amount;
     }
   });
 
@@ -1940,17 +1947,11 @@ function renderMonthlyDetails(
   summaryGrid.className =
     "monthly-view-summary-grid grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6";
   let monthSpendingIndicatorHtml = "";
-  if (totalExpense > lastMonthTotalExpense && lastMonthTotalExpense >= 0) {
-    monthSpendingIndicatorHtml = `<i class="fas fa-arrow-up text-indicator-bad spending-indicator" data-tooltip="More than last month (${formatCurrency(
-      lastMonthTotalExpense
-    )})"></i>`;
-  } else if (
-    totalExpense < lastMonthTotalExpense &&
-    lastMonthTotalExpense > 0
-  ) {
-    monthSpendingIndicatorHtml = `<i class="fas fa-arrow-down text-indicator-good spending-indicator" data-tooltip="Less than last month (${formatCurrency(
-      lastMonthTotalExpense
-    )})"></i>`;
+  const difference = roundToTwoDecimals(totalExpense - previousExpense);
+  if (previous && difference) {
+    const more = difference > 0;
+    const period = isCustomDate ? `${previous.start} – ${previous.end}` : "last month";
+    monthSpendingIndicatorHtml = `<i class="fas fa-arrow-${more ? 'up text-indicator-bad' : 'down text-indicator-good'} spending-indicator" data-tooltip="${more ? 'More' : 'Less'} than ${period} (${formatCurrency(previousExpense)})"></i>`;
   }
   summaryGrid.innerHTML = `
       <div class="monthly-view-summary-card"><p class="text-sm text-gray-400 mb-1">Total Income</p><p class="text-xl font-semibold text-income tabular-nums">${formatCurrency(
@@ -2566,6 +2567,8 @@ function openCcHistoryModal() {
   // --- Reset state on open ---
   ccHistoryFilter = "unpaid"; // Default filter
   let selectionMode = false;
+  window.ccSelectedItems = new Set();
+  let visiblePurchaseIds = new Set();
   let showAllUnpaidDates = true;
   let monthTabsKey;
   if (searchInput) searchInput.value = "";
@@ -2589,7 +2592,7 @@ function openCcHistoryModal() {
     for (const transaction of state.creditCard.transactions || []) {
       if (unpaid && transaction.paidOff) continue;
       if (ccHistoryFilter === "paid" && !transaction.paidOff) continue;
-      const date = new Date(transaction.date);
+      const date = localCalendarDate(transaction.date);
       if (date.getFullYear() === ccSelectedYear) availableMonths.add(date.getMonth());
     }
     const key = JSON.stringify([ccHistoryFilter, ccSelectedYear, ccSelectedMonth, allDates, [...availableMonths]]);
@@ -2645,9 +2648,8 @@ function openCcHistoryModal() {
       btn.setAttribute("aria-pressed", String(btn.dataset.filter === ccHistoryFilter));
     });
     ccSelectedYear = parseInt(yearSelector.value);
-    if (ccHistoryFilter === "paid") selectionMode = false;
     const selectionButton = document.getElementById("ccSelectMultipleBtn");
-    selectionButton.hidden = ccHistoryFilter === "paid";
+    selectionButton.hidden = ccHistoryFilter === "paid" && !selectionMode;
     updateCcSelectionControl(selectionButton, selectionMode);
     
     renderMonthTabs();
@@ -2657,7 +2659,7 @@ function openCcHistoryModal() {
     // 1. Filter by Year, Month, Status, and Search Term
     let filteredTransactions = (state.creditCard.transactions || []).filter(
       (t) => {
-        const tDate = new Date(t.date);
+        const tDate = localCalendarDate(t.date);
         
         // Status checks
         if (ccHistoryFilter === "unpaid" && t.paidOff) return false;
@@ -2701,11 +2703,13 @@ function openCcHistoryModal() {
     // 3. Render Chronological List
     listContainer.innerHTML = "";
     
-    // Clear selection state
-    if (window.ccSelectedItems) {
-      window.ccSelectedItems.clear();
-    } else {
-      window.ccSelectedItems = new Set();
+    // Selection belongs to this payment session, even across filtered views.
+    visiblePurchaseIds = new Set(filteredTransactions.map(t => t.id));
+    if (!selectionMode) window.ccSelectedItems.clear();
+    if (window.ccSelectedItems.size) {
+      const eligible = new Set(state.creditCard.transactions
+        .filter(t => !t.paidOff && t.amount - (t.paidAmount || 0) > 0.005).map(t => t.id));
+      for (const id of window.ccSelectedItems) if (!eligible.has(id)) window.ccSelectedItems.delete(id);
     }
     updateCcBulkPaymentBar();
     
@@ -2729,7 +2733,7 @@ function openCcHistoryModal() {
       let lastMonthYearStr = "";
 
       filteredTransactions.forEach((t, index) => {
-        const dateObj = new Date(t.date);
+        const dateObj = localCalendarDate(t.date);
         
         // Render month header if doing continuous scroll (unpaid view)
         if (ccHistoryFilter === "unpaid") {
@@ -2782,10 +2786,11 @@ function openCcHistoryModal() {
         }
         let checkboxHtml = "";
         if (isSelectable && selectionMode) {
+          const selected = window.ccSelectedItems.has(t.id);
           checkboxHtml = `
-            <button type="button" class="cc-select-control" aria-label="Select ${escapeHTML(t.description)}" aria-pressed="false" data-record-action="selectCc" data-record-id="${escapeHTML(t.id)}">
-              <div id="cc-checkbox-${escapeHTML(t.id)}" class="w-5 h-5 rounded-full border border-gray-500 flex items-center justify-center transition-colors cursor-pointer hover:border-accent-500">
-                <i class="fas fa-check text-xs text-white opacity-0 transition-opacity"></i>
+            <button type="button" class="cc-select-control" aria-label="Select ${escapeHTML(t.description)}" aria-pressed="${selected}" data-record-action="selectCc" data-record-id="${escapeHTML(t.id)}">
+              <div id="cc-checkbox-${escapeHTML(t.id)}" class="w-5 h-5 rounded-full border border-gray-500 flex items-center justify-center transition-colors cursor-pointer hover:border-accent-500 ${selected ? 'bg-accent-500 border-accent-500' : ''}">
+                <i class="fas fa-check text-xs text-white ${selected ? '' : 'opacity-0'} transition-opacity"></i>
               </div>
             </button>
           `;
@@ -2931,7 +2936,8 @@ function openCcHistoryModal() {
         const item = state.creditCard.transactions.find(t => t.id === id);
         if (item) totalAmount += item.amount - (item.paidAmount || 0);
       });
-      text.innerHTML = `<span class="text-white">${window.ccSelectedItems.size} Selected</span> &bull; <span class="text-expense font-bold tabular-nums">${formatCurrency(totalAmount)}</span>`;
+      const hidden = [...window.ccSelectedItems].filter(id => !visiblePurchaseIds.has(id)).length;
+      text.innerHTML = `<span class="text-white">${window.ccSelectedItems.size} Selected${hidden ? ` (${hidden} hidden)` : ''}</span> &bull; <span class="text-expense font-bold tabular-nums">${formatCurrency(totalAmount)}</span>`;
       
       bar.classList.remove("translate-y-24", "opacity-0", "pointer-events-none");
       bar.classList.add("translate-y-0", "opacity-100", "pointer-events-auto");
@@ -4867,7 +4873,7 @@ function renderYearlyAndQuickStats() {
   let yesterdaySpent = 0;
 
   state.transactions.forEach((t) => {
-    const transactionDate = new Date(t.date); // Assuming t.date is "YYYY-MM-DD"
+    const transactionDate = localCalendarDate(t.date);
     if (isNaN(transactionDate.getTime())) return;
 
     // To ensure fair date comparison, set time to midday for date-only comparisons
@@ -5159,7 +5165,8 @@ function renderCategoryBudgets() {
       
       const clickHandler = () => {
         if (typeof window.openMonthlyViewWithCategories === "function") {
-          window.openMonthlyViewWithCategories(budget.categories);
+          const current = state.budgets.find(item => item.id === budgetItem.dataset.budgetId);
+          if (current?.categories?.length) window.openMonthlyViewWithCategories(current.categories);
         }
       };
       

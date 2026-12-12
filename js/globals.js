@@ -55,9 +55,8 @@ async function hashString(str) {
 const getDaysLeft = (dueDate) => {
   const today = getAppCalendarDate();
   today.setHours(0, 0, 0, 0);
-  const due = new Date(dueDate);
-  due.setHours(0, 0, 0, 0);
-  return Math.ceil((due - today) / (1000 * 60 * 60 * 24));
+  const due = localCalendarDate(dueDate);
+  return calendarDayNumber(due) - calendarDayNumber(today);
 };
 
 // Analytics Helper
@@ -248,8 +247,20 @@ function getAppCalendarDate() {
   return demoDate ? new Date(`${demoDate}T12:00:00`) : new Date();
 }
 
+// Date-only financial records are local calendar days. Keep actual timestamps intact.
+function localCalendarDate(value) {
+  return new Date(typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value) ? value + 'T00:00:00' : value);
+}
+
+function calendarDayNumber(date) {
+  return Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / 86400000;
+}
+
 function getCurrentDateString() {
-  const today = getAppCalendarDate();
+  return calendarDateString(getAppCalendarDate());
+}
+
+function calendarDateString(today) {
   const year = today.getFullYear();
   const month = String(today.getMonth() + 1).padStart(2, "0");
   const day = String(today.getDate()).padStart(2, "0");

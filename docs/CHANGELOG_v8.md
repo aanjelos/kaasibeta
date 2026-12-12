@@ -2,6 +2,12 @@
 
 Versioned features, bug fixes, and maintenance updates for Kaasi Beta, listed newest first. V8 development builds use `v7.<internal number>m` until the public V8 release. Earlier maintenance builds are in the [V7 changelog](v7%20Changelog/CHANGELOG_v7.md).
 
+## v7.647m
+
+- Match daily chart tooltips to the displayed month and apply the same transaction filters to previous-period spending.
+- Retain eligible card selections across views and show how many are hidden. Resolve dashboard budget shortcuts against the current categories.
+- Refresh the dashboard on local date changes while preserving manual entry dates. Interpret date-only records consistently across time zones.
+
 ## v7.646m
 
 - Prioritize storage recovery, unlock and cloud sync before update notices, backup reminders and subscription prompts. Recheck pending work before reloading.

@@ -433,6 +433,29 @@ test('dashboard chart preserves series and points for edits and skips unchanged 
   assert.equal(chart.data.datasets.length,2);assert.equal(creations,1);
 });
 
+test('daily tooltips follow the selected period even across identical 31-day datasets',()=>{
+  const r=runtime();
+  r.element('#monthlyOverviewChart').getContext=()=>({});
+  r.context.Chart=class {constructor(ctx,config){this.data=config.data;this.options=config.options;}update(){}};
+  r.run('getAppCalendarDate=()=>new Date(2027,0,2);dashboardChartState="monthly";state.transactions=[{type:"expense",date:"2026-10-01",amount:1}]');
+  for(const offset of [0,1,0]){
+    r.run('dashboardDailyOffset='+offset+';renderMonthlyOverviewChart()');
+    assert.equal(r.run('monthlyOverviewChartInstance.options.plugins.tooltip.callbacks.title([{dataIndex:0}])'),
+      new Date(2027,-offset,1).toLocaleDateString(undefined,{month:'short',day:'numeric'}));
+  }
+});
+
+test('expense comparisons use calendar months or matching day counts and skip unbounded ranges',()=>{
+  const r=runtime();
+  const period=(...args)=>JSON.parse(JSON.stringify(r.context.previousSpendingPeriod(2024,2,...args)));
+  assert.deepEqual(period(),{start:'2024-02-01',end:'2024-02-29'});
+  assert.deepEqual(period('2024-03-09','2024-03-12','custom'),{start:'2024-03-05',end:'2024-03-08'});
+  assert.deepEqual(period('2024-01-01','2024-02-29','ytd'),{start:'2023-01-01',end:'2023-02-28'});
+  assert.equal(period('2024-01-01','','custom'),null);
+  assert.equal(period('2000-01-01','2100-12-31','allTime'),null);
+  assert.equal(r.run('calendarDateString(localCalendarDate("2026-01-01"))'),'2026-01-01');
+});
+
 test('overview chart shows twelve months while thinning mobile labels and keeping axis values distinct', () => {
   const r=runtime(); let mobile=true;
   r.context.window.matchMedia=()=>({matches:mobile});
@@ -838,14 +861,20 @@ test('Add Entry follows today until a manually selected date is retained', () =>
   assert.equal(r.element('#date').value, r.context.getCurrentDateString());
   assert.equal(r.element('#ccDate').value, r.context.getCurrentDateString());
   r.context.getCurrentDateString = () => '2026-01-16';
+  let refreshes=0;
+  r.context.renderDashboard=()=>refreshes++;
   r.context.document.visibilityState = 'visible';
   for (const callback of r.documentEvents.get('visibilitychange') || []) callback();
   assert.equal(r.element('#date').value, '2026-01-16');
   assert.equal(r.element('#ccDate').value, '2026-01-16');
+  assert.equal(refreshes,1);
   r.element('#date').value = '2026-01-15'; r.element('#ccDate').value = '2026-02-20';
   for (const callback of r.element('#date').events.get('input')) callback();
   for (const callback of r.element('#ccDate').events.get('input')) callback();
+  r.context.getCurrentDateString = () => '2026-01-17';
   for (const callback of r.documentEvents.get('visibilitychange') || []) callback();
+  for (const callback of r.windowEvents.get('pageshow') || []) callback();
+  assert.equal(refreshes,2);
   assert.equal(r.element('#date').value, '2026-01-15'); assert.equal(r.element('#ccDate').value, '2026-02-20');
   r.context.initializeUI(true);
   assert.equal(r.element('#date').value, '2026-01-15');
@@ -898,6 +927,25 @@ test('receivable account/type switches validate first and financial save failure
   await r.context.handleEditReceivableSubmit(receivableEdit({recOriginalAmount:'100',recRemainingAmount:'80',receivableSourceAccount:'other'}));
   assert.equal(r.run('state.receivables[0].type'), 'cc');
   assert.equal(r.run('state.accounts.find(a=>a.id==="other").balance'), 50);
+});
+
+test('bulk selection survives filtering, drops settled rows and clears on cancel',async()=>{
+  const r=runtime(),open=r.context.openCcHistoryModal;
+  await seedCards(r);
+  r.context.openModalHelper=()=>{};
+  open();
+  const select=r.element('#ccSelectMultipleBtn');
+  select.onclick();
+  r.context.ccSelectedItems.add('c1');
+  r.element('#ccHistorySearchInput').value='groceries';
+  r.context.document.body.renderCcHistoryList();
+  assert.match(r.element('#ccBulkPaymentText').innerHTML,/1 hidden/);
+  r.context.ccSelectedItems.add('c2');
+  r.run('state.creditCard.transactions[0].paidOff=true');
+  r.context.document.body.renderCcHistoryList();
+  assert.deepEqual([...r.context.ccSelectedItems],['c2']);
+  select.onclick();
+  assert.equal(r.context.ccSelectedItems.size,0);
 });
 
 async function seedCards(r) {
