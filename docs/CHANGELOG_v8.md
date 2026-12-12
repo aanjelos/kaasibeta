@@ -2,6 +2,11 @@
 
 Versioned features, bug fixes, and maintenance updates for Kaasi Beta, listed newest first. V8 development builds use `v7.<internal number>m` until the public V8 release. Earlier maintenance builds are in the [V7 changelog](v7%20Changelog/CHANGELOG_v7.md).
 
+## v7.648m
+
+- Open filtered history from account cards and dashboard totals while preserving text selection. Show comparison amounts and differences in separate tap targets.
+- Search credit card categories, show transaction counts and contextual empty states, and retain filter chips when clearing a text search.
+
 ## v7.647m
 
 - Match daily chart tooltips to the displayed month and apply the same transaction filters to previous-period spending.

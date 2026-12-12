@@ -39,6 +39,21 @@ function initializeDashboardCalendar() {
   syncDate();
 }
 
+function bindBalanceShortcuts(card) {
+  let start;
+  card.addEventListener("pointerdown", event => {
+    start = { x: event.clientX, y: event.clientY };
+  });
+  card.addEventListener("click", event => {
+    const target = event.target.closest("[data-history-account], [data-history-range]");
+    if (!target || isAppLocked()) return;
+    if (event.detail && (window.getSelection()?.isCollapsed === false ||
+        (start && Math.hypot(event.clientX - start.x, event.clientY - start.y) > 6))) return;
+    const { historyAccount, historyRange, historyType } = target.dataset;
+    openMonthlyView({ shortcut: { accountId: historyAccount, range: historyRange || "allTime", type: historyType } });
+  });
+}
+
 function initializeUI(isRefresh = false) {
   if (typeof Milestones !== 'undefined') Milestones.baseline(state);
   if (window.uiInitialized && !isRefresh) return;
@@ -69,7 +84,10 @@ function initializeUI(isRefresh = false) {
   }
 
   const bindOnce = !window.uiListenersInitialized;
-  if (bindOnce) initializeDashboardCalendar();
+  if (bindOnce) {
+    initializeDashboardCalendar();
+    bindBalanceShortcuts($("#balanceOverviewCard"));
+  }
 
   populateDropdowns();
   renderDashboard();
@@ -227,6 +245,9 @@ function initializeUI(isRefresh = false) {
   }
 
   window.resetAdvancedFiltersAndSearch = (triggerSearchAfter = true) => {
+    clearTimeout(monthlySearchDebounceTimer);
+    delete $("#monthlyViewModal").dataset.accountId;
+    delete $("#monthlyViewModal").dataset.totalRule;
     const activeTab = $("#monthTabs .tab-button[data-logically-active='true']") || $("#monthTabs .tab-button.active");
     if (activeTab) {
       const month = parseInt(activeTab.dataset.month);
@@ -358,9 +379,8 @@ function initializeUI(isRefresh = false) {
   const customDateInputs = $("#customDateInputs");
   
   if (filterDateRange && bindOnce) {
-    filterDateRange.addEventListener("change", (e) => {
-      if (typeof Milestones !== 'undefined') Milestones.track('search_filters');
-      const range = e.target.value;
+    window.applyHistoryDateRange = range => {
+      filterDateRange.value = range;
       const filterStartDate = $("#filterStartDate");
       const filterEndDate = $("#filterEndDate");
       
@@ -375,11 +395,16 @@ function initializeUI(isRefresh = false) {
         if (filterStartDate) filterStartDate.value = "";
         if (filterEndDate) filterEndDate.value = "";
       } else {
-        const now = new Date();
-        let start = new Date();
-        let end = new Date();
+        const now = getAppCalendarDate();
+        let start = new Date(now);
+        let end = new Date(now);
         
         switch (range) {
+          case "today":
+            break;
+          case "week":
+            start.setDate(now.getDate() - 6);
+            break;
           case "allTime":
             start = new Date(2000, 0, 1);
             end = new Date(2100, 11, 31);
@@ -403,7 +428,12 @@ function initializeUI(isRefresh = false) {
         if (filterEndDate) filterEndDate.value = calendarDateString(end);
       }
       
-      if (typeof triggerSearch === 'function') triggerSearch();
+    };
+    filterDateRange.addEventListener("change", (e) => {
+      if (typeof Milestones !== 'undefined') Milestones.track('search_filters');
+      delete $("#monthlyViewModal").dataset.totalRule;
+      window.applyHistoryDateRange(e.target.value);
+      if (e.target.value !== "custom") triggerSearch();
     });
   }
 
@@ -419,6 +449,7 @@ function initializeUI(isRefresh = false) {
   if (bindOnce) filterInputs.forEach(input => {
     if (input) {
       const handler = (e) => {
+        if (["filterStartDate","filterEndDate","filterType"].includes(input.id)) delete $("#monthlyViewModal").dataset.totalRule;
         if ((input.id === "filterStartDate" || input.id === "filterEndDate") && e.isTrusted) {
           if (filterDateRange) filterDateRange.value = "custom";
         }
@@ -466,8 +497,8 @@ function initializeUI(isRefresh = false) {
       clearMonthlySearchBtn.style.display = "none";
       clearMonthlySearchBtn.disabled = true;
       
-      clearTimeout(monthlySearchDebounceTimer);
-      window.resetAdvancedFiltersAndSearch(true);
+      // Clearing a text query should keep the active account and period chips.
+      triggerSearch();
       monthlySearchInput.focus();
     });
   }
@@ -1190,9 +1221,11 @@ function initializeGlobalTooltips() {
 
   // Keep the existing tap hint for information, while controls act on the first tap.
   document.addEventListener("click", event => {
-    if (hoverCapable.matches || event.detail === 0 || event.target.closest("button, a[href], input, select, textarea, [role='button']")) return;
     const target = tooltipTarget(event.target);
     if (!target) return;
+    if (target.matches(".spending-indicator")) {
+      if (event.detail && hoverCapable.matches && event.pointerType !== "touch") return;
+    } else if (hoverCapable.matches || event.detail === 0 || event.target.closest("button, a[href], input, select, textarea, [role='button']")) return;
     activeTarget = target;
     updateTooltipPosition();
     setTimeout(() => {

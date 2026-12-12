@@ -1567,7 +1567,7 @@ function updateMainEntryLayout({ demo = false } = {}) {
   }
 }
 
-function openMonthlyView({ trackHistory = true } = {}) {
+function openMonthlyView({ trackHistory = true, shortcut } = {}) {
   const yearSelector = $("#yearSelector");
   const today = getAppCalendarDate();
   const currentYear = today.getFullYear();
@@ -1576,7 +1576,7 @@ function openMonthlyView({ trackHistory = true } = {}) {
     yearSelector.value = currentYear;
   }
 
-  renderMonthTabs(selectedYear);
+  renderMonthTabs(selectedYear, shortcut);
 
   // Reset advanced filters and search when opening the modal
   if (typeof window.resetAdvancedFiltersAndSearch === "function") {
@@ -1670,7 +1670,7 @@ function updateHistoryMonthAvailability() {
   });
 }
 
-function renderMonthTabs(year) {
+function renderMonthTabs(year, shortcut) {
   const monthTabsContainer = $("#monthTabs");
   if (!monthTabsContainer) {
     console.error("#monthTabs container not found.");
@@ -1721,6 +1721,14 @@ function renderMonthTabs(year) {
           clearMonthlySearchBtn.disabled = true;
         }
       }
+      if (shortcut) {
+        const filters = $("#monthlyViewModal").dataset;
+        window.applyHistoryDateRange(shortcut.range);
+        if (shortcut.accountId) filters.accountId = shortcut.accountId;
+        if (shortcut.type) $("#filterType").value = shortcut.type;
+        if (shortcut.type === "expense") filters.totalRule = shortcut.range === "ytd" ? "excludeFromYearlyTotals" : "excludeFromQuickStats";
+        shortcut = null;
+      }
       renderMonthlyDetails(index, year, new Set(), false, "", false);
       const today = getAppCalendarDate();
       if ((year < today.getFullYear() || (year === today.getFullYear() && index < today.getMonth())) && $("#monthlyViewModal")?.style.display === "block" && typeof Milestones !== 'undefined') Milestones.track('previous_month');
@@ -1735,6 +1743,14 @@ function renderMonthTabs(year) {
 }
 
 let monthlyHistoryObserver;
+function transactionCountLabel(count) {
+  return `${count.toLocaleString()} ${count === 1 ? "Transaction" : "Transactions"}`;
+}
+
+function historyEmptyState(message) {
+  return `<div class="flex flex-col items-center justify-center py-12 text-gray-500"><i class="fas fa-search text-4xl mb-3 opacity-40" aria-hidden="true"></i><p class="text-sm font-medium text-center">${escapeHTML(message)}</p></div>`;
+}
+
 function previousSpendingPeriod(year, month, start, end, preset) {
   if (preset === "allTime" || Boolean(start) !== Boolean(end)) return null;
   const first = start ? localCalendarDate(start) : new Date(year, month, 1);
@@ -1793,6 +1809,9 @@ function renderMonthlyDetails(
   container.innerHTML = "";
 
 
+  const scope = $("#monthlyViewModal").dataset;
+  const accountId = scope.accountId;
+  const expenseRule = scope.totalRule || "excludeFromMonthlyTotals";
   const filterStartDate = $("#filterStartDate")?.value;
   const filterEndDate = $("#filterEndDate")?.value;
   const filterType = $("#filterType")?.value || "all";
@@ -1818,10 +1837,11 @@ function renderMonthlyDetails(
 
   const dateRangeInput = $("#filterDateRange");
   const filterTypeInput = $("#filterType");
-  const isCustomDate = (filterStartDate && filterStartDate !== defaultStartDate) ||
+  const isCustomDate = (dateRangeInput?.value && dateRangeInput.value !== "none" && dateRangeInput.value !== "custom") ||
+                       (filterStartDate && filterStartDate !== defaultStartDate) ||
                        (filterEndDate && filterEndDate !== defaultEndDate);
 
-  const hasAdvancedFilters = isCustomDate || filterType !== "all" || !isAllCategories || filterMinAmount || filterMaxAmount;
+  const hasAdvancedFilters = accountId || isCustomDate || filterType !== "all" || !isAllCategories || filterMinAmount || filterMaxAmount;
   const toggleBtn = $("#toggleAdvancedFiltersBtn");
   if (toggleBtn) {
     if (hasAdvancedFilters) {
@@ -1874,6 +1894,8 @@ function renderMonthlyDetails(
     return localDate.getFullYear() === year && localDate.getMonth() === month;
   };
   const matchesFilters = t => {
+    if (accountId && t.account !== accountId) return false;
+    if (scope.totalRule && t.type === "expense" && isCategoryExcluded(t.category || "Other", expenseRule)) return false;
     // 2. Type Check
     if (filterType !== "all" && t.type !== filterType) return false;
 
@@ -1926,7 +1948,7 @@ function renderMonthlyDetails(
   }
 
   const previous = previousSpendingPeriod(year, month, filterStartDate, filterEndDate, dateRangeInput?.value);
-  const countsAsExpense = t => t.type === "expense" && !isCategoryExcluded(t.category || "Other", 'excludeFromMonthlyTotals');
+  const countsAsExpense = t => t.type === "expense" && !isCategoryExcluded(t.category || "Other", expenseRule);
   let previousExpense = 0;
   if (previous) {
     for (const t of state.transactions) {
@@ -1947,11 +1969,9 @@ function renderMonthlyDetails(
   summaryGrid.className =
     "monthly-view-summary-grid grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6";
   let monthSpendingIndicatorHtml = "";
-  const difference = roundToTwoDecimals(totalExpense - previousExpense);
-  if (previous && difference) {
-    const more = difference > 0;
+  if (previous) {
     const period = isCustomDate ? `${previous.start} – ${previous.end}` : "last month";
-    monthSpendingIndicatorHtml = `<i class="fas fa-arrow-${more ? 'up text-indicator-bad' : 'down text-indicator-good'} spending-indicator" data-tooltip="${more ? 'More' : 'Less'} than ${period} (${formatCurrency(previousExpense)})"></i>`;
+    monthSpendingIndicatorHtml = spendingIndicator(totalExpense, previousExpense, period);
   }
   summaryGrid.innerHTML = `
       <div class="monthly-view-summary-card"><p class="text-sm text-gray-400 mb-1">Total Income</p><p class="text-xl font-semibold text-income tabular-nums">${formatCurrency(
@@ -1980,9 +2000,7 @@ function renderMonthlyDetails(
   title.className = "text-lg font-semibold";
   title.id = "monthlyTransactionsHeading";
   title.tabIndex = -1;
-  title.textContent = `Transactions ${
-    searchTerm ? `(Matching "${searchTerm}")` : ""
-  }`;
+  title.textContent = searchTerm || hasAdvancedFilters ? transactionCountLabel(transactionsToDisplay.length) : "Transactions";
 
   const exportButton = document.createElement("button");
   exportButton.id = "exportPdfBtn";
@@ -2024,6 +2042,9 @@ function renderMonthlyDetails(
     };
     chipList.appendChild(chip);
   }
+  if (accountId) {
+    addFilterChip(state.accounts.find(a => a.id === accountId)?.name || "Account", () => { delete scope.accountId; });
+  }
   if (isCustomDate) {
     const formatFilterDate = value => new Date(value + "T00:00:00").toLocaleDateString(undefined, {
       day: "numeric", month: "short", year: "numeric"
@@ -2036,11 +2057,12 @@ function renderMonthlyDetails(
       $("#filterStartDate").value = defaultStartDate;
       $("#filterEndDate").value = defaultEndDate;
       dateRangeInput.value = "none";
+      delete scope.totalRule;
       $("#customDateInputs").style.display = "none";
     });
   }
   if (filterType !== "all") {
-    addFilterChip(filterTypeInput.selectedOptions[0].textContent, () => { filterTypeInput.value = "all"; });
+    addFilterChip(filterTypeInput.selectedOptions[0].textContent, () => { filterTypeInput.value = "all"; delete scope.totalRule; });
   }
   const categoryCheckboxes = Array.from(filterCategoryDropdown?.querySelectorAll(".filter-category-checkbox") || []);
   for (const checkbox of categoryCheckboxes.filter(input => input.checked)) {
@@ -2081,7 +2103,7 @@ function renderMonthlyDetails(
     return transactionsByDay.get(dayKey);
   }
   for (const transaction of transactionsToDisplay) historyDay(transaction.date).transactions.push(transaction);
-  if (!searchLower && filterType === "all" && isAllCategories && !filterMinAmount && !filterMaxAmount) {
+  if (!accountId && !searchLower && filterType === "all" && isAllCategories && !filterMinAmount && !filterMaxAmount) {
     for (const date of notesByDay.keys()) {
       if (isDateInHistory(date)) historyDay(date);
     }
@@ -2089,9 +2111,12 @@ function renderMonthlyDetails(
 
   if (transactionsByDay.size === 0) {
     const noTransactionsDiv = document.createElement("div");
-    const msg = hasAdvancedFilters ? "No transactions match your filters" :
-      searchTerm ? "No transactions match your search" : "No transactions for this period";
-    noTransactionsDiv.innerHTML = `<div class="flex flex-col items-center justify-center py-12 text-gray-500"><i class="fas fa-search text-4xl mb-3 opacity-40"></i><p class="text-sm font-medium">${msg}</p></div>`;
+    const msg = !state.transactions.length ? "No transactions yet" :
+      searchTerm ? "No transactions match your search" :
+      accountId ? "No matching transactions for this account" :
+      filterType !== "all" || !isAllCategories || filterMinAmount || filterMaxAmount ? "No transactions match your filters" :
+      "No transactions for this period";
+    noTransactionsDiv.innerHTML = historyEmptyState(msg);
     transactionListSection.appendChild(noTransactionsDiv);
   } else {
     const sortedDays = [...transactionsByDay.values()].sort(
@@ -2132,7 +2157,7 @@ function renderMonthlyDetails(
       rightSideContainer.className = "flex items-center flex-shrink-0 w-full sm:w-auto justify-between sm:justify-end mt-1 sm:mt-0";
 
       const dailyTotalExpenseForDisplay = dayData.transactions
-        .filter((t) => t.type === "expense" && !isCategoryExcluded(t.category || "Other", 'excludeFromMonthlyTotals'))
+        .filter(countsAsExpense)
         .reduce((sum, t) => sum + t.amount, 0);
       dayHeader.classList.toggle("no-spend", dailyTotalExpenseForDisplay === 0);
       if (dailyTotalExpenseForDisplay !== 0) {
@@ -2344,7 +2369,7 @@ function renderMonthlyDetails(
 
   if (sortedCategories.length > 0) {
     sortedCategories.forEach(([category, amount]) => {
-      const isExcluded = isCategoryExcluded(category, 'excludeFromMonthlyTotals');
+      const isExcluded = isCategoryExcluded(category, expenseRule);
       const li = document.createElement("li");
       const opacityClass = isExcluded ? "opacity-50" : "";
       li.innerHTML = `
@@ -2676,7 +2701,8 @@ function openCcHistoryModal() {
             .toLowerCase()
             .includes(searchTerm);
           const amountMatch = t.amount.toFixed(2).includes(searchTerm);
-          if (!descriptionMatch && !amountMatch) return false;
+          const categoryMatch = (getCcPurchaseCategory(t) || "Uncategorized").toLowerCase().includes(searchTerm);
+          if (!descriptionMatch && !amountMatch && !categoryMatch) return false;
         }
         
         return true;
@@ -2713,8 +2739,21 @@ function openCcHistoryModal() {
     }
     updateCcBulkPaymentBar();
     
+    if (searchTerm) {
+      const count = document.createElement("p");
+      count.className = "text-sm text-gray-400 mb-3";
+      count.textContent = transactionCountLabel(filteredTransactions.length);
+      listContainer.appendChild(count);
+    }
     if (filteredTransactions.length === 0) {
-      listContainer.innerHTML = `<div class="flex flex-col items-center justify-center py-12 text-gray-500"><i class="fas fa-search text-4xl mb-3 opacity-40"></i><p class="text-sm font-medium">No transactions found for this period</p></div>`;
+      const empty = document.createElement("div");
+      const msg = !state.creditCard.transactions?.length ? "No card purchases yet" :
+        searchTerm ? "No purchases match your search" :
+        ccHistoryFilter === "paid" ? "No settled purchases for this period" :
+        ccHistoryFilter === "unpaid" ? (showAllUnpaidDates ? "No unpaid purchases" : "No unpaid purchases for this period") :
+        "No purchases for this period";
+      empty.innerHTML = historyEmptyState(msg);
+      listContainer.appendChild(empty);
       return;
     }
 
@@ -2869,7 +2908,7 @@ function openCcHistoryModal() {
         if (ccHistoryFilter === "unpaid") {
           footerDiv.innerHTML = `<span class="text-gray-400 font-medium">Total Unpaid</span><span class="font-bold text-white text-base tabular-nums">${formatCurrency(currentTotal)}</span>`;
         } else if (searchTerm) {
-          footerDiv.innerHTML = `<span class="text-gray-400 font-medium">Search Results (${filteredTransactions.length})</span><span class="font-bold text-white text-base">Total: <span class="tabular-nums">${formatCurrency(currentTotal)}</span></span>`;
+          footerDiv.innerHTML = `<span class="text-gray-400 font-medium">Search Total</span><span class="font-bold text-white text-base tabular-nums">${formatCurrency(currentTotal)}</span>`;
         } else {
           footerDiv.innerHTML = `<span class="text-gray-400 font-medium">Monthly Total</span><span class="font-bold text-white text-base tabular-nums">${formatCurrency(currentTotal)}</span>`;
         }
@@ -4760,6 +4799,9 @@ function renderDashboard() {
       visibleAccounts.forEach((acc) => {
         const card = document.createElement("div");
         card.id = `accountBalance-${acc.id}`;
+        card.dataset.historyAccount = acc.id;
+        card.setAttribute("role", "button");
+        card.tabIndex = 0;
         card.className = "bg-gray-600 p-3 rounded";
         card.innerHTML = `
           <p class="text-xs font-medium text-gray-300 truncate">${escapeHTML(acc.name)}</p>
@@ -4773,6 +4815,7 @@ function renderDashboard() {
       const card = accountCardsContainer.querySelector(`#accountBalance-${acc.id}`);
       if (card) {
         const nameEl = card.querySelector('p:first-child');
+        card.setAttribute("aria-label", `View transactions for ${acc.name}, balance ${formatCurrency(acc.balance)}`);
         if (nameEl && nameEl.textContent !== acc.name) {
           nameEl.textContent = acc.name;
         }
@@ -4924,45 +4967,20 @@ function renderYearlyAndQuickStats() {
     }
   });
 
-  $("#yearlyTotals").innerHTML = `<span class="overview-stat"><span>YTD Earned</span><strong>${formatCurrency(
-    yearlyEarned
-  )}</strong></span><span class="overview-stat"><span>YTD Spent</span><strong>${formatCurrency(yearlySpent)}</strong></span>`;
+  const stat = (label, value, range, type) =>
+    `<span class="overview-stat" role="button" tabindex="0" data-history-range="${range}" data-history-type="${type}"><span>${label}</span><strong>${formatCurrency(value)}</strong></span>`;
+  $("#yearlyTotals").innerHTML = stat("YTD Earned", yearlyEarned, "ytd", "income") +
+    stat("YTD Spent", yearlySpent, "ytd", "expense");
+  $("#quickStats").innerHTML = `
+    <span class="overview-comparison">${stat("Today", todaySpent, "today", "expense")}${spendingIndicator(todaySpent, yesterdaySpent, "yesterday")}</span>
+    <span class="overview-comparison">${stat("Past 7 Days", current7DaysSpent, "week", "expense")}${spendingIndicator(current7DaysSpent, previous7DaysSpent, "the previous 7 days")}</span>`;
+}
 
-  const quickStatsEl = $("#quickStats");
-  // Update text to "Past 7 Days"
-  quickStatsEl.innerHTML = `<span class="overview-stat"><span>Today</span><strong>${formatCurrency(
-    todaySpent
-  )} <span id="todaySpendingIndicator"></span></strong></span><span class="overview-stat"><span>Past 7 Days</span><strong>${formatCurrency(
-    current7DaysSpent
-  )} <span id="weekSpendingIndicator"></span></strong></span>`;
-
-  const todayIndicator = $("#todaySpendingIndicator");
-  if (todaySpent > yesterdaySpent && yesterdaySpent >= 0) {
-    // Check yesterdaySpent >= 0 to avoid showing arrow if no data for yesterday
-    todayIndicator.innerHTML = `<i class="fas fa-arrow-up text-indicator-bad spending-indicator" data-tooltip="More than yesterday (${formatCurrency(
-      yesterdaySpent
-    )})"></i>`;
-  } else if (todaySpent < yesterdaySpent && yesterdaySpent > 0) {
-    // Check yesterdaySpent > 0
-    todayIndicator.innerHTML = `<i class="fas fa-arrow-down text-indicator-good spending-indicator" data-tooltip="Less than yesterday (${formatCurrency(
-      yesterdaySpent
-    )})"></i>`;
-  } else {
-    todayIndicator.innerHTML = ""; // No indicator if same or no comparison data
-  }
-
-  const sevenDayIndicator = $("#weekSpendingIndicator"); // This now compares rolling 7-day periods
-  if (current7DaysSpent > previous7DaysSpent && previous7DaysSpent >= 0) {
-    sevenDayIndicator.innerHTML = `<i class="fas fa-arrow-up text-indicator-bad spending-indicator" data-tooltip="More than previous 7 days (${formatCurrency(
-      previous7DaysSpent
-    )})"></i>`;
-  } else if (current7DaysSpent < previous7DaysSpent && previous7DaysSpent > 0) {
-    sevenDayIndicator.innerHTML = `<i class="fas fa-arrow-down text-indicator-good spending-indicator" data-tooltip="Less than previous 7 days (${formatCurrency(
-      previous7DaysSpent
-    )})"></i>`;
-  } else {
-    sevenDayIndicator.innerHTML = "";
-  }
+function spendingIndicator(current, previous, period) {
+  const change = roundToTwoDecimals(current - previous);
+  if (!change) return "";
+  const hint = escapeHTML(`${formatCurrency(Math.abs(change))} ${change > 0 ? "more" : "less"} than ${period} (${formatCurrency(previous)})`);
+  return `<button type="button" class="spending-indicator text-indicator-${change > 0 ? "bad" : "good"}" data-tooltip="${hint}" aria-label="${hint}"><i class="fas fa-arrow-${change > 0 ? "up" : "down"}" aria-hidden="true"></i></button>`;
 }
 
 // --- CATEGORY BUDGETS DASHBOARD LOGIC ---

@@ -401,6 +401,27 @@ test('reduced motion skips counters and chart animation while exposing exact cha
   assert.equal(table.children[2].children[0].children.length,3);
 });
 
+test('balance shortcuts ignore text selections, pointer drags and comparison clicks',()=>{
+  const r=runtime(),card=r.element('#balanceOverviewCard'),calls=[];
+  r.context.openMonthlyView=options=>calls.push(options);
+  r.context.bindBalanceShortcuts(card);
+  const target={closest:()=>({dataset:{historyAccount:'cash'}})};
+  const click=card.events.get('click')[0];
+  card.events.get('pointerdown')[0]({clientX:10,clientY:10});
+  const tap={target,detail:1,clientX:10,clientY:10};
+  r.context.getSelection=()=>({isCollapsed:false});
+  click(tap);
+  r.context.getSelection=()=>({isCollapsed:true});
+  click({...tap,clientX:100});
+  click({...tap,target:{closest:()=>null}});
+  assert.equal(calls.length,0);
+  click(tap);
+  assert.equal(calls[0].shortcut.accountId,'cash');
+  assert.equal(calls[0].shortcut.range,'allTime');
+  assert.match(r.context.spendingIndicator(200,120,'yesterday'),/80.00 more than yesterday/);
+  assert.equal(r.context.spendingIndicator(120,120,'yesterday'),'');
+});
+
 test('empty monthly view renders a single empty state without a category panel', () => {
   const r=runtime();
   r.run('state.transactions=[];');
@@ -927,6 +948,22 @@ test('receivable account/type switches validate first and financial save failure
   await r.context.handleEditReceivableSubmit(receivableEdit({recOriginalAmount:'100',recRemainingAmount:'80',receivableSourceAccount:'other'}));
   assert.equal(r.run('state.receivables[0].type'), 'cc');
   assert.equal(r.run('state.accounts.find(a=>a.id==="other").balance'), 50);
+});
+
+test('card search matches category names and distinguishes absent results',async()=>{
+  const r=runtime(),open=r.context.openCcHistoryModal;
+  await seedCards(r);
+  r.run('state.creditCard.transactions[0].category="Groceries";state.creditCard.transactions[1].description="Bus"');
+  r.context.openModalHelper=()=>{};
+  open();
+  const list=r.element('#ccHistoryListContainer');
+  r.element('#ccHistorySearchInput').value='Grocer';
+  r.context.document.body.renderCcHistoryList();
+  assert.equal(list.children[0].textContent,'1 Transaction');
+  r.element('#ccHistorySearchInput').value='absent';
+  r.context.document.body.renderCcHistoryList();
+  assert.equal(list.children[0].textContent,'0 Transactions');
+  assert.match(list.children[1].innerHTML,/No purchases match your search/);
 });
 
 test('bulk selection survives filtering, drops settled rows and clears on cancel',async()=>{
