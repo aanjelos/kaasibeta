@@ -2,6 +2,10 @@
 
 Versioned features, bug fixes, and maintenance updates for Kaasi Beta, listed newest first. V8 development builds use `v7.<internal number>m` until the public V8 release. Earlier maintenance builds are in the [V7 changelog](v7%20Changelog/CHANGELOG_v7.md).
 
+## v7.649m
+
+- Open account shortcuts in the current month. Change the date range in Advanced Filters while keeping the selected account.
+
 ## v7.648m
 
 - Open filtered history from account cards and dashboard totals while preserving text selection. Show comparison amounts and differences in separate tap targets.

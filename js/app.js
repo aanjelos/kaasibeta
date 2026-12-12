@@ -50,7 +50,7 @@ function bindBalanceShortcuts(card) {
     if (event.detail && (window.getSelection()?.isCollapsed === false ||
         (start && Math.hypot(event.clientX - start.x, event.clientY - start.y) > 6))) return;
     const { historyAccount, historyRange, historyType } = target.dataset;
-    openMonthlyView({ shortcut: { accountId: historyAccount, range: historyRange || "allTime", type: historyType } });
+    openMonthlyView({ shortcut: { accountId: historyAccount, range: historyRange || "none", type: historyType } });
   });
 }
 
