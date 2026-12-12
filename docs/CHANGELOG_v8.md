@@ -2,6 +2,14 @@
 
 Versioned features, bug fixes, and maintenance updates for Kaasi Beta, listed newest first. V8 development builds use `v7.<internal number>m` until the public V8 release. Earlier maintenance builds are in the [V7 changelog](v7%20Changelog/CHANGELOG_v7.md).
 
+## v7.646m
+
+- Prioritize storage recovery, unlock and cloud sync before update notices, backup reminders and subscription prompts. Recheck pending work before reloading.
+
+## v7.645m
+
+- Applied session date retention and local-midnight rollover to Credit Card Entry.
+
 ## v7.644m
 
 - Kept the chosen Add Entry date for the session and updated untouched dates at local midnight.

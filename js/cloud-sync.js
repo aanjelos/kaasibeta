@@ -245,6 +245,7 @@ function confirmCloudAccountReplacement(context, which) {
 
 function cloudSyncDownloadSafe(context) {
   return document.visibilityState !== 'hidden' && !storageOperationPending &&
+    (typeof hasPendingInlineNote !== 'function' || !hasPendingInlineNote()) &&
     context.activity === cloudSyncActivity &&
     !['amount','description','ccAmount','ccDescription'].some(id => document.getElementById(id)?.value?.trim()) &&
     !document.activeElement?.matches?.('input,select,textarea,[contenteditable="true"]') &&
@@ -821,20 +822,23 @@ function automaticCloudSyncEnabled() {
 function scheduleAutomaticCloudSync(delay = 500) {
   clearTimeout(automaticCloudSyncTimer);
   window.cloudSyncPriorityPending = false;
-  if (!automaticCloudSyncEnabled() || settingsCloudSyncDeferred()) return;
+  if (window.cloudSessionCheckPending || !automaticCloudSyncEnabled() || settingsCloudSyncDeferred()) return;
   window.cloudSyncPriorityPending = true;
-  automaticCloudSyncTimer = setTimeout(async () => {
+  const scheduled = automaticCloudSyncTimer = setTimeout(async () => {
     try { await runAutomaticCloudSync(); }
     finally {
-      window.cloudSyncPriorityPending = false;
-      if(typeof Subscriptions !== 'undefined')Subscriptions.scheduleReminder();
-      if(typeof checkAndTriggerBackupReminder === 'function')checkAndTriggerBackupReminder();
-      if(typeof refreshKaasiUpdateNotice === 'function')refreshKaasiUpdateNotice();
+      // A newer save may have queued a follow-up while this request was running.
+      if (scheduled === automaticCloudSyncTimer) {
+        window.cloudSyncPriorityPending = false;
+        if(typeof refreshKaasiUpdateNotice === 'function')refreshKaasiUpdateNotice();
+        if(typeof checkAndTriggerBackupReminder === 'function')checkAndTriggerBackupReminder();
+        if(typeof Subscriptions !== 'undefined')Subscriptions.scheduleReminder();
+      }
     }
   }, Math.max(delay, automaticCloudSyncFailures ? 5000 * 2 ** automaticCloudSyncFailures : 0));
 }
 async function runAutomaticCloudSync(allowHidden = false) {
-  if (!automaticCloudSyncEnabled() || !navigator.onLine || cloudSyncBusy || storageOperationPending ||
+  if (window.cloudSessionCheckPending || !automaticCloudSyncEnabled() || !navigator.onLine || cloudSyncBusy || storageOperationPending ||
     settingsCloudSyncDeferred() || (!allowHidden && document.visibilityState === 'hidden')) return;
   if(automaticSyncPaused()){automaticCloudSyncLastCheck=Date.now();await refreshCloudSyncStatus();return;}
   if ($('#cloudAccountModal')?.style.display === 'block') return;

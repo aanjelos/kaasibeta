@@ -3,7 +3,7 @@
  * Main entry point and initialization logic for the application.
  * Sets up UI, event listeners, and coordinates core components.
  */
-function initializeAddEntryDate(input) {
+function initializeRepeatEntryDate(input) {
   let manuallySet = false;
   let midnightTimer;
   const rememberDate = () => {
@@ -34,14 +34,11 @@ function initializeUI(isRefresh = false) {
   window.uiInitialized = true;
   console.log("Initializing UI...");
 
-  if (!isRefresh && supabaseClient) {
-    initializeSupabase(); // This will check for a user session
-  }
-  // --- END NEW ---
-
   if (!isRefresh) {
     loadData();
     applyAppearance();
+    if (supabaseClient) initializeSupabase();
+    else appPreferences.removeItem("pendingCloudRestore");
   }
 
   if (
@@ -62,9 +59,9 @@ function initializeUI(isRefresh = false) {
 
   const bindOnce = !window.uiListenersInitialized;
   const mainDateInput = $("#date");
-  if (mainDateInput && bindOnce) initializeAddEntryDate(mainDateInput);
+  if (mainDateInput && bindOnce) initializeRepeatEntryDate(mainDateInput);
   const mainCcDateInput = $("#ccDate");
-  if (mainCcDateInput) mainCcDateInput.value = getCurrentDateString();
+  if (mainCcDateInput && bindOnce) initializeRepeatEntryDate(mainCcDateInput);
 
   populateDropdowns();
   renderDashboard();
@@ -878,16 +875,13 @@ let deferredPrompt;
 
 async function applyKaasiUpdate(reg, button) {
   if (button.disabled) return;
-  if (storageOperationPending) return showNotification("Wait for your save to finish before updating.", "info");
+  if (!kaasiUpdateNoticeSafe()) return refreshKaasiUpdateNotice();
   button.disabled = true;
   button.textContent = "Updating…";
   let cleanup = () => {};
   try {
     await appPreferences.flush();
-    if (storageOperationPending) {
-      showNotification("Wait for your save to finish before updating.", "info");
-      return;
-    }
+    if (!kaasiUpdateNoticeSafe()) return;
     // Another tab may have activated the worker while preferences were flushing.
     const worker = reg.waiting;
     if (!worker) { location.reload(); return; }
@@ -908,7 +902,8 @@ async function applyKaasiUpdate(reg, button) {
       worker.postMessage("KAASI_APPLY_UPDATE");
       stateChanged();
     });
-    location.reload();
+    // Activation can take several seconds. Never reload over a new draft or sync.
+    if (kaasiUpdateNoticeSafe()) location.reload();
   } catch (error) {
     console.error("Kaasi update could not be applied.", error);
     showNotification("The update could not finish. Please close other Kaasi tabs, then refresh and retry.", "error");
@@ -916,21 +911,42 @@ async function applyKaasiUpdate(reg, button) {
     cleanup();
     button.disabled = false;
     button.textContent = "Update Kaasi";
+    refreshKaasiUpdateNotice();
   }
 }
 
+let updateFirstShownAt;
 function kaasiUpdateNoticeSafe() {
-  if(window.cloudSessionCheckPending || window.cloudSyncPriorityPending)return false;
+  if (!storageStartupReady || storageActionPending || KaasiStorage.stale || !window.uiInitialized ||
+      !state.settings?.initialSetupDone || document.visibilityState === 'hidden' ||
+      window.cloudSessionCheckPending || window.cloudSyncPriorityPending) return false;
   return !isAppLocked() && !storageOperationPending && !cloudSyncBusy &&
-    ![...document.querySelectorAll('.modal')].some(modal=>modal.style.display==='block') &&
+    !document.querySelector('dialog[open]') &&
+    ![...document.querySelectorAll('.modal')].some(modal=>getComputedStyle(modal).display!=='none') &&
     document.getElementById('storageScreen')?.hidden!==false &&
     document.getElementById('cloudRestoreOverlay')?.hidden!==false &&
     !['amount','description','ccAmount','ccDescription'].some(id=>document.getElementById(id)?.value?.trim()) &&
+    !hasPendingInlineNote() &&
     !document.activeElement?.matches?.('input,select,textarea,[contenteditable="true"]');
+}
+function hasPendingInlineNote() {
+  const form = document.getElementById('inlineDailyNoteForm');
+  if (!form?.onsubmit) return false;
+  const date = document.getElementById('inlineDailyNoteDate').value;
+  return document.getElementById('inlineDailyNoteText').value !==
+    (state.dailyNotes?.find(note => note.id === date)?.text ?? '');
 }
 function refreshKaasiUpdateNotice() {
   const notice=document.getElementById('appUpdateNotice');
-  if(notice)notice.hidden=!kaasiUpdateNoticeSafe();
+  if (!notice) return;
+  notice.hidden = !kaasiUpdateNoticeSafe();
+  if (!notice.hidden) updateFirstShownAt ??= Date.now();
+}
+function startupReminderReady() {
+  if (!kaasiUpdateNoticeSafe()) return false;
+  // Give the optional update a head start without making it mandatory.
+  return !document.querySelector('#appUpdateNotice button:disabled') &&
+    (updateFirstShownAt === undefined || Date.now() - updateFirstShownAt >= 5000);
 }
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {
@@ -952,7 +968,8 @@ if ("serviceWorker" in navigator) {
         refresh();
         for(const event of ['input','change','focusin','focusout','click','popstate'])window.addEventListener(event,()=>setTimeout(refresh,0));
         const observer=new MutationObserver(refresh);
-        document.querySelectorAll('.modal, #pinLockOverlay, #storageScreen, #cloudRestoreOverlay').forEach(element=>observer.observe(element,{attributes:true,attributeFilter:['style','class','hidden']}));
+        document.addEventListener('visibilitychange', refresh);
+        document.querySelectorAll('.modal, dialog, #pinLockOverlay, #storageScreen, #cloudRestoreOverlay').forEach(element=>observer.observe(element,{attributes:true,attributeFilter:['style','class','hidden','open']}));
       };
       offerUpdate();
       reg.addEventListener("updatefound", () => reg.installing?.addEventListener("statechange", offerUpdate));

@@ -126,7 +126,7 @@ function runtime(mobile = false) {
     addEventListener: register(windowEvents), removeEventListener() {},
     matchMedia: () => ({ matches: mobile }), scrollTo() {}, focus() {},
     supabase: { createClient: () => null },
-    storageOperationPending: false, storageStartupReady: true,
+    storageOperationPending: false, storageStartupReady: true, storageActionPending:false,
     appPreferences: { ...localStorage, flush: async () => {} },
     showStorageFailure() {},
     getComputedStyle: () => ({ getPropertyValue: () => '', position: 'relative' }),
@@ -232,6 +232,60 @@ test('monthly reminder field is optional for old backups, validated and included
   for(const invalid of ['2026-13','2026-1','',true,202611]){
     updated.settings.budgetReminderHandledMonth=invalid;assert.throws(()=>r.context.prepareImportedData(updated),/budget reminder month/);
   }
+});
+
+test('startup waits for storage, unlock, session and sync before update, then rechecks backup eligibility',()=>{
+  const r=runtime(),c=r.context;
+  c.document.querySelector=()=>null;
+  c.uiInitialized=true;
+  const notice=r.element('#appUpdateNotice');
+  for(const flag of ['storageActionPending','kaasiAppLocked','cloudSessionCheckPending','cloudSyncPriorityPending','storageOperationPending']){
+    c[flag]=true;c.refreshKaasiUpdateNotice();assert.equal(notice.hidden,true,flag);c[flag]=false;
+  }
+  c.refreshKaasiUpdateNotice();assert.equal(notice.hidden,false);
+  let shown=0;
+  c.showBackupReminderPopup=()=>shown++;
+  c.checkAndTriggerBackupReminder();
+  r.timers.at(-1)();assert.equal(shown,0);
+  r.run('updateFirstShownAt -= 6000');
+  c.document.querySelectorAll=()=>[{}];c.getComputedStyle=()=>({display:'block'});
+  r.timers.at(-1)();assert.equal(shown,0);
+  c.document.querySelectorAll=()=>[];
+  r.run('state.settings.backupReminderFrequency="off"');
+  r.timers.at(-1)();assert.equal(shown,0);
+  r.run('state.settings.backupReminderFrequency="3"');
+  c.checkAndTriggerBackupReminder();r.timers.at(-1)();assert.equal(shown,1);
+});
+
+test('expired and failed sign-in returns release the pending restore screen without replacing records',async()=>{
+  for(const expired of [true,false]){
+    const r=runtime(),c=r.context;
+    const before=r.run('JSON.stringify(state)');
+    r.storage.set('preferredSyncMethod','cloud');
+    r.storage.set('pendingCloudRestore','true');
+    c.authResult=expired?{data:{session:null}}:{error:new Error('offline')};
+    r.run('supabaseClient={auth:{onAuthStateChange(){},getSession:async()=>authResult}}');
+    let released=0;
+    c.hidePreloader=()=>released++;
+    await c.initializeSupabase();
+    assert.equal(released,1);
+    assert.equal(c.cloudSessionCheckPending,false);
+    assert.equal(r.storage.has('pendingCloudRestore'),false);
+    assert.equal(r.run('JSON.stringify(state)'),before);
+    if(expired)assert.equal(r.element('#cloudSessionExpiredModal').style.display,'block');
+  }
+});
+
+test('a completed sync cannot release a queued follow-up sync early',async()=>{
+  const r=runtime(),c=r.context;
+  c.automaticCloudSyncEnabled=()=>true;
+  c.runAutomaticCloudSync=async()=>c.scheduleAutomaticCloudSync();
+  c.scheduleAutomaticCloudSync();
+  await r.timers.at(-1)();
+  assert.equal(c.cloudSyncPriorityPending,true);
+  c.runAutomaticCloudSync=async()=>{};
+  await r.timers.at(-1)();
+  assert.equal(c.cloudSyncPriorityPending,false);
 });
 
 test('saved-edit sync debounce is 500ms, groups rapid edits and retains failure backoff',()=>{
@@ -782,17 +836,21 @@ test('Add Entry follows today until a manually selected date is retained', () =>
   for (const name of ['applyAppearance', 'setupMonthlyView', 'setupMobileDropdown', 'setupDeleteSlider', 'displayAppVersion', 'updateCcDashboardSectionVisibility']) r.context[name] = () => {};
   r.context.initializeUI();
   assert.equal(r.element('#date').value, r.context.getCurrentDateString());
+  assert.equal(r.element('#ccDate').value, r.context.getCurrentDateString());
   r.context.getCurrentDateString = () => '2026-01-16';
   r.context.document.visibilityState = 'visible';
   for (const callback of r.documentEvents.get('visibilitychange') || []) callback();
   assert.equal(r.element('#date').value, '2026-01-16');
+  assert.equal(r.element('#ccDate').value, '2026-01-16');
   r.element('#date').value = '2026-01-15'; r.element('#ccDate').value = '2026-02-20';
   for (const callback of r.element('#date').events.get('input')) callback();
+  for (const callback of r.element('#ccDate').events.get('input')) callback();
   for (const callback of r.documentEvents.get('visibilitychange') || []) callback();
   assert.equal(r.element('#date').value, '2026-01-15'); assert.equal(r.element('#ccDate').value, '2026-02-20');
   r.context.initializeUI(true);
   assert.equal(r.element('#date').value, '2026-01-15');
   assert.equal(r.element('#date').defaultValue, '2026-01-15');
+  assert.equal(r.element('#ccDate').defaultValue, '2026-02-20');
 });
 
 function receivableEdit(values = {}) {
@@ -2098,6 +2156,9 @@ test('floating controls follow their source dialog and hide behind another dialo
 
 test('update notice defers around dialogs, draft fields and locks, and returns when safe',()=>{
   const r=runtime(),modal=new Element();r.context.document.querySelectorAll=()=>[modal];
+  r.context.uiInitialized=true;
+  r.context.document.querySelector=()=>null;
+  r.context.getComputedStyle=el=>({display:el.style.display||'none'});
   r.context.refreshKaasiUpdateNotice();assert.equal(r.element('#appUpdateNotice').hidden,false);
   modal.style.display='block';r.context.refreshKaasiUpdateNotice();assert.equal(r.element('#appUpdateNotice').hidden,true);
   modal.style.display='none';r.element('#description').value='Unfinished';r.context.refreshKaasiUpdateNotice();assert.equal(r.element('#appUpdateNotice').hidden,true);

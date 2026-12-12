@@ -14,6 +14,10 @@ function fixture() {
   });
   const worker = { ...target('worker:'), state: 'installed', messages: [], postMessage(message) { this.messages.push(message); } };
   const context = vm.createContext({
+    window: {uiInitialized:true}, storageStartupReady:true, storageActionPending:false,
+    KaasiStorage:{stale:false}, state:{settings:{initialSetupDone:true}},
+    document:{querySelector:()=>null,querySelectorAll:()=>[],getElementById:()=>null},
+    cloudSyncBusy:false, isAppLocked:()=>false,
     storageOperationPending: false, appPreferences: { flush: async () => {} },
     navigator: { serviceWorker: target('controller:') },
     location: { reload() { reloads++; } }, console: { error() {} },
@@ -55,6 +59,20 @@ test('pending financial writes prevent update before and after preference flush'
   f.context.storageOperationPending = false;
   f.context.appPreferences.flush = async () => { f.context.storageOperationPending = true; };
   await f.apply(); assert.equal(f.worker.messages.length, 0); assert.equal(f.button.disabled, false);
+});
+
+test('sync during flush or a draft during activation prevents update reload', async () => {
+  const f=fixture();
+  f.context.appPreferences.flush=async()=>{f.context.cloudSyncBusy=true;};
+  await f.apply();
+  assert.equal(f.worker.messages.length,0);
+  const g=fixture(),pending=g.apply();
+  await new Promise(setImmediate);
+  g.context.document.getElementById=id=>id==='amount'?{value:'125'}:null;
+  g.listeners.get('controller:controllerchange')();
+  await pending;
+  assert.equal(g.reloads,0);
+  assert.equal(g.button.disabled,false);
 });
 
 test('failed flush, post, activation and timeout show a useful error and permit retry', async () => {

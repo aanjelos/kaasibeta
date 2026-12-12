@@ -3190,8 +3190,6 @@ async function handleCcTransactionSubmit(event) {
   renderCreditCardSection(); // This will use the rounded amount
   if ($("#ccHistoryModal").style.display === "block") openCcHistoryModal();
   form.reset();
-  const ccDateInput = form.querySelector("#ccDate");
-  if (ccDateInput) ccDateInput.value = getCurrentDateString(); // Use local date
   const categoryInput = form.querySelector("#ccPurchaseCategory");
   if (categoryInput) categoryInput.value = "";
 }
