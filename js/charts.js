@@ -385,6 +385,9 @@ async function generateMonthlyPdfReport(event) {
       const hasOverage = plans.some(plan => plan.remaining < 0);
       const width = pageWidth - 2 * margin;
       const columns = [0.54, 0.76, 1].map(fraction => margin + fraction * width);
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(10);
+      const leftAmountX = columns[2] - (hasOverage ? doc.getTextWidth(' over') : 0);
       const bottom = pageHeight - margin - 12;
       const nextPage = () => {
         doc.addPage();
@@ -401,7 +404,7 @@ async function generateMonthlyPdfReport(event) {
         doc.setFontSize(10);
         doc.text('Budget', margin, cursorY);
         ['Limit', 'Spent', 'Left'].forEach((label, i) =>
-          doc.text(label, columns[i], cursorY, {align: 'right'}));
+          doc.text(label, i === 2 ? leftAmountX : columns[i], cursorY, {align: 'right'}));
         doc.setDrawColor('#DDDDDD');
         doc.line(margin, cursorY + 5, pageWidth - margin, cursorY + 5);
         cursorY += 21;
@@ -415,7 +418,6 @@ async function generateMonthlyPdfReport(event) {
         doc.setFontSize(10);
         const nameLines = doc.splitTextToSize(plan.name, width * 0.32);
         const values = [plan.limit, plan.spent, Math.abs(plan.remaining)].map(value => formatNumberForPdf(value));
-        const leftAmountX = columns[2] - (hasOverage ? doc.getTextWidth(' over') : 0);
         const labels = plan.categories.map(category => category.label);
         const showLabels = labels.length > 0 && !(labels.length === 1 && labels[0] === plan.name);
         doc.setFontSize(8);

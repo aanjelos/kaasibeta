@@ -2,6 +2,10 @@
 
 Versioned features, bug fixes, and maintenance updates for Kaasi Beta, listed newest first. V8 development builds use `v7.<internal number>m` until the public V8 release. Earlier maintenance builds are in the [V7 changelog](v7%20Changelog/CHANGELOG_v7.md).
 
+## v7.655m
+
+- Align the PDF budget column heading with its amounts when space is reserved for “over”.
+
 ## v7.654m
 
 - Right-align PDF budget balances under Left and reserve space across the column only when a budget displays “over”.
