@@ -14,7 +14,7 @@ Prepared 2026-11-08 from Kaasi Beta `1cfc141` (application `v6.501n`).
 
 - Copy tracked runtime files only. Use production Kaasi titles, manifest names and social-image URLs, preserving production descriptions and domain.
 - Remove the beta homepage noindex/nofollow tag; retain noindex on the confirmation/error pages as in production.
-- Exclude internal docs, Graphify, tests, QA servers, tooling, private/untracked files, Android work and subscription source inventories.
+- Exclude internal docs, tests, QA servers, tooling, private/untracked files, Android work and subscription source inventories.
 - Remove the unused FullLogo.png and development-only Tailwind compiler/source directory. Keep compiled tailwind.css, used artwork and required license notices.
 - Remove the two console-only reminder/session-expiry test hooks from the release copy. Preserve actual reminder/session functionality.
 - All 156 subscription artwork files are referenced by the runtime catalogue; no missing or unused catalogue artwork was found. Apparent Font Awesome font paths in the service worker are external CDN URLs, not missing local files.
