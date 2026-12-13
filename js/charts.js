@@ -920,10 +920,15 @@ function renderMonthlyPieChart(data, isUpdate = false, categoryDots = new Map())
   }
 
   if (monthlyPieChartInstance) {
+    // A tapped slice may move or disappear when the search changes.
+    const lockedLabel = monthlyPieChartInstance.data.labels[monthlyPieChartInstance.lockedIndex];
+    const nextIndex = processedLabels.indexOf(lockedLabel);
+    monthlyPieChartInstance.lockedIndex = nextIndex < 0 ? null : nextIndex;
     monthlyPieChartInstance.data.labels = processedLabels;
     monthlyPieChartInstance.data.datasets[0].data = processedValues;
     monthlyPieChartInstance.data.datasets[0].backgroundColor = backgroundColors;
     monthlyPieChartInstance.update();
+    monthlyPieChartInstance.options.onHover(null, [], monthlyPieChartInstance);
   } else {
     monthlyPieChartInstance = new Chart(ctx, {
       type: "doughnut",

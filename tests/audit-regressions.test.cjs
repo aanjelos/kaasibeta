@@ -484,10 +484,21 @@ test('balance shortcuts ignore text selections, pointer drags and comparison cli
 test('empty monthly view renders a single empty state without a category panel', () => {
   const r=runtime();
   r.run('state.transactions=[];');
+  r.element('#filterCategoryDropdown').querySelector = () => ({checked:true});
   assert.doesNotThrow(()=>r.context.renderMonthlyDetails(10,2026));
   const grid=r.element('#monthlyDetailsContainer').children.find(el=>el.classList.contains('monthly-empty-grid'));
   assert.ok(grid);
   assert.equal(grid.children[1].hidden,true);
+});
+
+test('a search with no matching expenses keeps the distribution column and hides budgets', () => {
+  const r=runtime();
+  r.element('#filterCategoryDropdown').querySelector = () => ({checked:true});
+  r.context.monthlyBudgetProgress = () => assert.fail('Filtered views skip budget calculations');
+  r.context.renderMonthlyDetails(10,2026,new Set(),false,'Dentist',true);
+  const grid=r.element('#monthlyDetailsContainer').children.find(el=>el.className?.includes('monthly-view-content-grid'));
+  assert.equal(grid.classList.contains('monthly-empty-grid'),false);
+  assert.equal(grid.children[1].className,'monthly-category-distribution');
 });
 
 test('dashboard chart preserves series and points for edits and skips unchanged renders', () => {

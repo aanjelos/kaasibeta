@@ -1923,14 +1923,14 @@ function renderMonthlyDetails(
 
     return true;
   };
-  const distributionTransactions = state.transactions.filter(t =>
+  const matchingTransactions = state.transactions.filter(t =>
     isDateInHistory(t.date) && Number.isFinite(localCalendarDate(t.date).getTime()) && matchesFilters(t));
   const knownCategories = new Set(state.categories || []);
   const distributionCategory = transaction => knownCategories.has(transaction.category) ? transaction.category : "Other";
   const matchesSelectedCategories = transaction => selectedCategories.has(transaction.category) ||
     (transaction.type === "expense" && selectedCategories.has(distributionCategory(transaction)));
-  const transactionsToDisplay = isAllCategories ? distributionTransactions :
-    distributionTransactions.filter(matchesSelectedCategories);
+  const transactionsToDisplay = isAllCategories ? matchingTransactions :
+    matchingTransactions.filter(matchesSelectedCategories);
 
   transactionsToDisplay.sort(
     (a, b) =>
@@ -1941,8 +1941,11 @@ function renderMonthlyDetails(
   let totalIncome = 0;
   let totalExpense = 0;
   const categoryTotals = Object.create(null);
-  for (const transaction of distributionTransactions) {
+  // Keep category choices available. Income has no spending breakdown of its own.
+  const incomeOnly = filterType === "income";
+  for (const transaction of incomeOnly ? state.transactions : matchingTransactions) {
     if (transaction.type !== "expense") continue;
+    if (incomeOnly && !(transaction.date >= defaultStartDate && transaction.date <= defaultEndDate)) continue;
     const category = distributionCategory(transaction);
     categoryTotals[category] = (categoryTotals[category] || 0) + transaction.amount;
   }
@@ -2350,10 +2353,12 @@ function renderMonthlyDetails(
   contentGrid.appendChild(transactionListSection);
 
   const budgetMonth = `${year}-${String(month + 1).padStart(2, "0")}`;
-  const budgets = budgetMonth <= getCurrentDateString().slice(0, 7) ? monthlyBudgetProgress(state, budgetMonth) || [] : [];
+  const filtered = hasAdvancedFilters || searchTerm || dateRangeInput?.value === "custom";
+  const budgets = !filtered && budgetMonth <= getCurrentDateString().slice(0, 7)
+    ? monthlyBudgetProgress(state, budgetMonth) || [] : [];
   const categorySection = document.createElement("div");
   categorySection.className = "monthly-category-distribution";
-  if (!budgets.length && transactionsToDisplay.length === 0 && !Object.values(categoryTotals).some(amount => amount > 0)) {
+  if (!filtered && !budgets.length && transactionsToDisplay.length === 0 && !Object.values(categoryTotals).some(amount => amount > 0)) {
     categorySection.hidden = true;
     contentGrid.classList.add('monthly-empty-grid');
   }
@@ -2403,7 +2408,6 @@ function renderMonthlyDetails(
       chartCard.className = "p-4 rounded-lg h-96 flex flex-col";
       const titleEl = document.createElement("h3");
       titleEl.className = "text-lg font-semibold mb-3 text-center";
-      titleEl.textContent = "Category Distribution";
       chartCard.appendChild(titleEl);
       const wrapper = document.createElement("div");
       wrapper.className = "flex-grow relative w-full min-h-0 flex items-center justify-center";
@@ -2483,10 +2487,13 @@ function renderMonthlyDetails(
     noChartCard.className =
       "p-4";
     noChartCard.innerHTML =
-      '<h3 class="text-lg font-semibold mb-3 text-center">Category Distribution</h3>' +
+      '<h3 class="text-lg font-semibold mb-3 text-center"></h3>' +
       '<div class="flex flex-col items-center justify-center py-8 text-center text-gray-400"><i class="fas fa-chart-pie text-3xl mb-3 opacity-40" aria-hidden="true"></i><p class="text-sm font-medium">No expenses to show</p></div>';
     categorySection.appendChild(noChartCard);
   }
+  categorySection.querySelector("h3").textContent = incomeOnly
+    ? new Date(year, month, 1).toLocaleDateString("en", {month: "long", year: "numeric"}) + " Expenses"
+    : "Category Distribution";
 
   if (budgets.length) {
     const section = document.createElement("section");
