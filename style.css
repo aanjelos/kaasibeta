@@ -1333,7 +1333,6 @@ input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; marg
 .overview-stat, [data-history-account] { cursor: pointer; user-select: text; -webkit-user-select: text; }
 @media (hover: hover) {
   .overview-stat:hover strong { text-decoration: underline; text-underline-offset: 3px; }
-  [data-history-account]:hover { box-shadow: inset 0 0 0 1px var(--accent-primary); }
 }
 [data-budget-id] .budget-title { white-space: normal; overflow: visible; overflow-wrap: anywhere; }
 [data-budget-id] .budget-status { white-space: normal; text-align: right; overflow-wrap: normal; }
