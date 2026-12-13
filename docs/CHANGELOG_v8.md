@@ -2,6 +2,10 @@
 
 Versioned features, bug fixes, and maintenance updates for Kaasi Beta, listed newest first. V8 development builds use `v7.<internal number>m` until the public V8 release. Earlier maintenance builds are in the [V7 changelog](v7%20Changelog/CHANGELOG_v7.md).
 
+## v7.651m
+
+- Run the first cloud comparison behind the preloader after local startup and unlock. Show a locked sync overlay after two seconds, skip the wait offline, and defer updates and reminders until the dashboard is ready.
+
 ## v7.650m
 
 - Check for updates earlier and show a dismissible banner during startup sync. Enable updates after sync and give them priority over routine reminders.

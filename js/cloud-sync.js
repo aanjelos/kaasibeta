@@ -9,7 +9,14 @@ let cloudSyncBusy = false;
 let cloudSyncActivity = 0;
 let cloudSyncFeedback = '';
 let cloudRestoreInteractionLocked = false;
-function beginCloudRestoreLock() {
+function finishStartupSync(timedOut = false) {
+  if (!window.releaseStartupSync || cloudSyncBusy) return;
+  if (!timedOut && navigator.onLine && (window.cloudSessionCheckPending || window.cloudSyncPriorityPending)) return;
+  const release = window.releaseStartupSync;
+  delete window.releaseStartupSync;
+  release();
+}
+function beginCloudRestoreLock({ startup = false } = {}) {
   if (cloudRestoreInteractionLocked) return () => {};
   const overlay = document.getElementById('cloudRestoreOverlay');
   if (!overlay) return () => {};
@@ -22,8 +29,10 @@ function beginCloudRestoreLock() {
   if(typeof dismissSourceFloatingUI==='function')dismissSourceFloatingUI();
   document.body?.classList?.add('cloud-restoring');
   for (const [element] of previous) element.inert = true;
-  overlay.hidden = false;
-  overlay.focus?.({preventScroll:true});
+  if (!startup) {
+    overlay.hidden = false;
+    overlay.focus?.({preventScroll:true});
+  }
   let released = false;
   return () => {
     if (released) return;
@@ -435,6 +444,7 @@ async function downloadCloudSync(context) {
 }
 function setCloudSyncBusy(busy) {
   cloudSyncBusy = busy;
+  if (!busy) finishStartupSync();
   window.cloudBackupInProgress = busy;
   const button = $("#syncCloudBtn");
   button?.setAttribute("aria-busy", String(busy));
@@ -822,6 +832,7 @@ function automaticCloudSyncEnabled() {
 function scheduleAutomaticCloudSync(delay = 500) {
   clearTimeout(automaticCloudSyncTimer);
   window.cloudSyncPriorityPending = !window.cloudSessionCheckPending && automaticCloudSyncEnabled() && !settingsCloudSyncDeferred();
+  finishStartupSync();
   if (typeof refreshKaasiUpdateNotice === 'function') refreshKaasiUpdateNotice();
   if (!window.cloudSyncPriorityPending) return;
   const scheduled = automaticCloudSyncTimer = setTimeout(async () => {
@@ -830,6 +841,7 @@ function scheduleAutomaticCloudSync(delay = 500) {
       // A newer save may have queued a follow-up while this request was running.
       if (scheduled === automaticCloudSyncTimer) {
         window.cloudSyncPriorityPending = false;
+        finishStartupSync();
         if(typeof refreshKaasiUpdateNotice === 'function')refreshKaasiUpdateNotice();
         if(typeof checkAndTriggerBackupReminder === 'function')checkAndTriggerBackupReminder();
         if(typeof Subscriptions !== 'undefined')Subscriptions.scheduleReminder();
@@ -855,7 +867,7 @@ function checkVisibleCloudSync() {
 }
 window.addEventListener('focus', checkVisibleCloudSync);
 window.addEventListener('online', () => { automaticCloudSyncFailures = 0; scheduleAutomaticCloudSync(0); updateHeaderShortcutButtons(); });
-window.addEventListener('offline', () => { ++cloudSyncRemoteSequence; cloudSyncRemote = null; updateHeaderShortcutButtons(); });
+window.addEventListener('offline', () => { ++cloudSyncRemoteSequence; cloudSyncRemote = null; finishStartupSync(); updateHeaderShortcutButtons(); });
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'hidden') {
     if (window.currentCloudSyncStatus === 'local_newer') void runAutomaticCloudSync(true);

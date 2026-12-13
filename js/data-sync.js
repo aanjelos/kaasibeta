@@ -499,20 +499,11 @@ async function initializeSupabase() {
         $("#setupCloudSyncBtn").hidden = false;
       }
     }
-    
-    // Hide the preloader if it was kept visible for pending restore
-    if (typeof window.hidePreloader === "function") {
-      window.hidePreloader();
-      delete window.hidePreloader; // cleanup
-    }
   };
 
-  // A sign-in redirect can return without a session. Release the preloader
-  // so the user can choose local mode or sign in again.
+  // A sign-in redirect can return without a session.
   const handleExpiredSession = () => {
     appPreferences.removeItem("pendingCloudRestore");
-    window.hidePreloader?.();
-    delete window.hidePreloader;
     openCloudSessionExpiredModal();
   };
 

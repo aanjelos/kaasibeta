@@ -743,6 +743,7 @@ let lastCloudSyncTimeString = "";
 // --- END NEW SUPABASE FUNCTIONS ---
 
 document.addEventListener("DOMContentLoaded", async () => {
+  const startupStartedAt = performance.now();
   console.log("DOM Loaded. Initializing...");
   document.getElementById("app-content").inert = true;
   try { await startLocalStorage(); }
@@ -769,8 +770,8 @@ document.addEventListener("DOMContentLoaded", async () => {
     document.getElementById("app-content").inert = false;
     initializeUI(); // Set up all initial UI elements, event listeners, and render initial views
     initializeGlobalTooltips(); // Initialize the global tooltip handler
-    if (typeof executePreloaderSequence === "function") executePreloaderSequence();
     onAppUnlocked();
+    executePreloaderSequence(startupStartedAt);
   }
 
   // --- AUTO-LOCK INACTIVITY TIMER ---
@@ -795,7 +796,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   // another tab must preserve the date on an unfinished transaction.
 });
 
-window.executePreloaderSequence = function() {
+window.executePreloaderSequence = function(startedAt = performance.now()) {
   // Preloader logic
   const preloaderElement = document.getElementById("preloader");
   const appContentElement = document.getElementById("app-content");
@@ -873,40 +874,40 @@ window.executePreloaderSequence = function() {
     tipTextElement.textContent = randomTip;
   }
 
-  if (preloaderElement && appContentElement) {
-    if (appPreferences.getItem("pendingCloudRestore") === "true") {
-      console.log("Pending cloud restore detected. Keeping preloader visible until restore completes.");
-      // We attach a global helper to hide it later when restore finishes
-      window.hidePreloader = () => {
-        console.log("Manual trigger: Hiding preloader, showing app content.");
-        preloaderElement.classList.add("hidden");
-        appContentElement.classList.add("visible");
-        setTimeout(() => {
-          preloaderElement.style.display = "none";
-        }, 750);
-      };
-    } else {
-      preloaderElement.style.display = "none";
-      appContentElement.classList.add("visible");
-    }
-  } else {
-    if (!preloaderElement) {
-      console.error("Preloader element with ID 'preloader' not found.");
-    }
-    if (!appContentElement) {
-      console.error("App content element with ID 'app-content' not found.");
-    }
-    // Fallback to show app content if preloader elements are missing
-    if (appContentElement) {
-      appContentElement.classList.add("visible");
-      console.warn(
-        "Attempted to show app content due to missing preloader elements."
-      );
-    }
-    if (preloaderElement) {
-      preloaderElement.style.display = "none";
-    }
-  }
+  const reveal = () => {
+    if (preloaderElement) preloaderElement.style.display = "none";
+    appContentElement?.classList.add("visible");
+  };
+  const returning = state.settings?.initialSetupDone || appPreferences.getItem("pendingCloudRestore") === "true";
+  if (!returning || !navigator.onLine || !updateWaitingForSync()) return reveal();
+
+  const release = beginCloudRestoreLock({ startup: true });
+  const overlay = document.getElementById("cloudRestoreOverlay");
+  const title = overlay.querySelector("strong");
+  const description = overlay.querySelector("span");
+  const originalTitle = title.textContent;
+  const originalDescription = description.textContent;
+  const timer = setTimeout(() => {
+    if (!window.releaseStartupSync) return;
+    reveal();
+    title.textContent = "Syncing Your Data…";
+    description.textContent = "Checking for changes across your devices.";
+    overlay.hidden = false;
+    overlay.focus?.({ preventScroll: true });
+  }, Math.max(0, 2000 - (performance.now() - startedAt)));
+
+  // Bound the wait for a stalled session lookup. Active transfers keep
+  // their lock through the final storage commit.
+  const timeout = setTimeout(() => finishStartupSync(true), 20000);
+  window.releaseStartupSync = () => {
+    clearTimeout(timer);
+    clearTimeout(timeout);
+    reveal();
+    release();
+    title.textContent = originalTitle;
+    description.textContent = originalDescription;
+    refreshKaasiUpdateNotice();
+  };
 };
 
 // --- PWA Offline Support & Install Logic ---
@@ -966,7 +967,7 @@ function kaasiUpdateNoticeSafe() {
   return canShowUpdateNotice() && !updateWaitingForSync();
 }
 function canShowUpdateNotice() {
-  if (!storageStartupReady || storageActionPending || KaasiStorage.stale || !window.uiInitialized ||
+  if (window.releaseStartupSync || !storageStartupReady || storageActionPending || KaasiStorage.stale || !window.uiInitialized ||
       !state.settings?.initialSetupDone || document.visibilityState === 'hidden') return false;
   return !isAppLocked() && !storageOperationPending &&
     !document.querySelector('dialog[open]') &&

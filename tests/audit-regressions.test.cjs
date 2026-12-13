@@ -276,14 +276,58 @@ test('expired and failed sign-in returns release the pending restore screen with
     r.storage.set('pendingCloudRestore','true');
     c.authResult=expired?{data:{session:null}}:{error:new Error('offline')};
     r.run('supabaseClient={auth:{onAuthStateChange(){},getSession:async()=>authResult}}');
-    let released=0;
-    c.hidePreloader=()=>released++;
-    await c.initializeSupabase();
-    assert.equal(released,1);
+    const session = c.initializeSupabase();
+    c.executePreloaderSequence();
+    await session;
+    assert.equal(r.element('#preloader').style.display,'none');
+    assert.equal(r.run('cloudRestoreInteractionLocked'),false);
     assert.equal(c.cloudSessionCheckPending,false);
     assert.equal(r.storage.has('pendingCloudRestore'),false);
     assert.equal(r.run('JSON.stringify(state)'),before);
     if(expired)assert.equal(r.element('#cloudSessionExpiredModal').style.display,'block');
+  }
+});
+
+test('startup uses the remaining two-second budget and locks through a slow transfer',()=>{
+  const r=runtime(), c=r.context, content=r.element('#app-content'), overlay=r.element('#cloudRestoreOverlay');
+  c.document.body.children=[content];
+  c.performance.now=()=>600;
+  const timers=new Map();
+  c.setTimeout=(fn,delay)=>{timers.set(delay,fn);return delay;};
+  c.clearTimeout=id=>timers.delete(id);
+  c.cloudSessionCheckPending=true;
+  c.executePreloaderSequence(0);
+  assert.equal(content.inert,true);
+  assert.equal(r.run('canShowUpdateNotice()'),false);
+  timers.get(1400)();
+  assert.equal(overlay.hidden,false);
+  assert.equal(content.classes.has('visible'),true);
+  c.cloudSessionCheckPending=false;
+  c.setCloudSyncBusy(true);
+  c.beginCloudRestoreLock()();
+  c.navigator.onLine=false;
+  timers.get(20000)();
+  assert.equal(content.inert,true);
+  c.setCloudSyncBusy(false);
+  assert.equal(content.inert,false);
+  assert.equal(overlay.hidden,true);
+  assert.equal(timers.size,0);
+});
+
+test('fast, stalled and offline launches release the dashboard without a late overlay',()=>{
+  for(const scenario of ['fast','stalled','offline']){
+    const r=runtime(),c=r.context;
+    c.cloudSessionCheckPending=true;
+    c.navigator.onLine=scenario!=='offline';
+    c.executePreloaderSequence();
+    if(scenario==='fast'){
+      c.cloudSessionCheckPending=false;
+      c.scheduleAutomaticCloudSync(0);
+    }
+    if(scenario==='stalled') r.timers.at(-1)();
+    assert.equal(r.element('#preloader').style.display,'none');
+    assert.equal(r.run('cloudRestoreInteractionLocked'),false);
+    assert.equal(c.releaseStartupSync,undefined);
   }
 });
 
@@ -292,11 +336,15 @@ test('a completed sync cannot release a queued follow-up sync early',async()=>{
   c.automaticCloudSyncEnabled=()=>true;
   c.runAutomaticCloudSync=async()=>c.scheduleAutomaticCloudSync();
   c.scheduleAutomaticCloudSync();
-  await r.timers.at(-1)();
+  const initialSync=r.timers.at(-1);
+  c.executePreloaderSequence();
+  await initialSync();
+  assert.equal(r.run('cloudRestoreInteractionLocked'),true);
   assert.equal(c.cloudSyncPriorityPending,true);
   c.runAutomaticCloudSync=async()=>{};
   await r.timers.at(-1)();
   assert.equal(c.cloudSyncPriorityPending,false);
+  assert.equal(r.run('cloudRestoreInteractionLocked'),false);
 });
 
 test('saved-edit sync debounce is 500ms, groups rapid edits and retains failure backoff',()=>{

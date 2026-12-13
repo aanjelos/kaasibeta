@@ -79,6 +79,7 @@ function onAppUnlocked() {
     const preloaderElement = document.getElementById("preloader");
     if (preloaderElement) {
       preloaderElement.style.display = "block";
+      preloaderElement.style.transition = "none";
       // Force reflow
       void preloaderElement.offsetWidth;
       preloaderElement.classList.remove("hidden");
