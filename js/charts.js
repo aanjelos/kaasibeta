@@ -382,6 +382,7 @@ async function generateMonthlyPdfReport(event) {
     if (state.settings.includeBudgetProgressInPdf) {
       const key = year + '-' + String(month + 1).padStart(2, '0');
       const plans = monthlyBudgetProgress(state, key, transactionsInMonth) || [];
+      const hasOverage = plans.some(plan => plan.remaining < 0);
       const width = pageWidth - 2 * margin;
       const columns = [0.54, 0.76, 1].map(fraction => margin + fraction * width);
       const bottom = pageHeight - margin - 12;
@@ -414,7 +415,7 @@ async function generateMonthlyPdfReport(event) {
         doc.setFontSize(10);
         const nameLines = doc.splitTextToSize(plan.name, width * 0.32);
         const values = [plan.limit, plan.spent, Math.abs(plan.remaining)].map(value => formatNumberForPdf(value));
-        const leftAmountX = columns[2] - doc.getTextWidth(' over');
+        const leftAmountX = columns[2] - (hasOverage ? doc.getTextWidth(' over') : 0);
         const labels = plan.categories.map(category => category.label);
         const showLabels = labels.length > 0 && !(labels.length === 1 && labels[0] === plan.name);
         doc.setFontSize(8);
