@@ -61,14 +61,16 @@ function showPinLockScreen() {
 }
 
 function onAppUnlocked() {
+  const returning = isAppLocked() && window.uiInitialized;
   window.kaasiAppLocked = false;
-  if (typeof scheduleAutomaticCloudSync === 'function') scheduleAutomaticCloudSync(1000);
+  if (!returning && typeof scheduleAutomaticCloudSync === 'function') scheduleAutomaticCloudSync(1000);
   if (typeof Subscriptions !== "undefined") Subscriptions.scheduleReminder();
   requestStartupStorageProtection();
   const appContent = document.getElementById("app-content");
-  if (appContent) { appContent.inert = false; appContent.removeAttribute("aria-hidden"); }
+  if (appContent) { appContent.inert = cloudRestoreInteractionLocked; appContent.removeAttribute("aria-hidden"); }
   const footer = document.querySelector("footer");
-  if (footer) footer.inert = false;
+  if (footer) footer.inert = cloudRestoreInteractionLocked;
+  if (returning) checkVisibleCloudSync();
 
   let isFirstUnlock = false;
   if (!window.uiInitialized) {

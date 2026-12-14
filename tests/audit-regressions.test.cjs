@@ -2023,6 +2023,92 @@ test('automatic both-changed and missing-baseline cases prompt once without over
   }
 });
 
+async function returningSyncFixture() {
+  const r=runtime(), c=r.context, content=r.element('#app-content'), overlay=r.element('#cloudRestoreOverlay');
+  c.document.body.children=[content];
+  overlay.hidden=true;
+  const cloud=syncCloud(r,{data:c.KaasiStorage.current,updated_at:'2026-10-21T00:00:00Z'});
+  await cloud.baseline();
+  enableAutomaticSync(r);
+  cloud.row.data.accounts[0].balance=700;
+  cloud.row.updated_at='2026-10-22T00:00:00Z';
+  const timers=new Map();
+  c.setTimeout=(fn,delay)=>{timers.set(fn,delay);return fn;};
+  c.clearTimeout=id=>timers.delete(id);
+  c.checkAndTriggerBackupReminder=()=>{};
+  c.executePreloaderSequence=()=>assert.fail('Return must not replay startup');
+  return {r,c,content,overlay,cloud,timers};
+}
+
+test('return locks before reading, coalesces focus and visibility, and delays the overlay through commit',async()=>{
+  for(const slow of [false,true]){
+    const {r,c,content,overlay,cloud,timers}=await returningSyncFixture();
+    const pending=c.checkVisibleCloudSync();
+    assert.equal(content.inert,true);
+    assert.equal(overlay.hidden,true);
+    assert.equal(c.checkVisibleCloudSync(),undefined);
+    const show=[...timers].find(([,delay])=>delay===500)[0];
+    if(slow){show();assert.equal(overlay.hidden,false);}
+    const replace=c.KaasiStorage.replace.bind(c.KaasiStorage);
+    c.KaasiStorage.replace=async(...args)=>{
+      assert.equal(content.inert,true);
+      assert.equal(overlay.hidden,!slow);
+      return replace(...args);
+    };
+    await pending;
+    assert.equal(r.run('state.accounts[0].balance'),700);
+    assert.equal(timers.has(show),false);
+    assert.equal(content.inert,false);
+    assert.equal(overlay.hidden,true);
+    const count=cloud.calls.length;
+    await c.checkVisibleCloudSync();
+    assert.equal(cloud.calls.length,count);
+  }
+});
+
+test('return leaves drafts, open forms, offline and paused devices usable',async()=>{
+  for(const id of ['amount','description','ccAmount','ccDescription','note','modal','offline','paused']){
+    const {r,c,content,overlay,cloud}=await returningSyncFixture();
+    if(id==='offline')c.navigator.onLine=false;
+    else if(id==='paused')r.storage.set('kaasi_auto_sync_paused','true');
+    else if(id==='note')c.hasPendingInlineNote=()=>true;
+    else if(id==='modal')c.document.querySelectorAll=()=>[r.element('#batchEntryModal')];
+    else r.element('#'+id).value='123';
+    const pending=c.checkVisibleCloudSync();
+    assert.ok(!content.inert,id);
+    await pending;
+    assert.equal(overlay.hidden,true);
+    assert.equal(r.run('state.accounts[0].balance'),1000,id);
+    if(id==='offline')assert.equal(cloud.calls.length,0);
+  }
+});
+
+test('return unlocks on request failure or lost connectivity and respects a subsequent PIN lock',async()=>{
+  for(const mode of ['failure','offline','pin']){
+    const {r,c,content,overlay,cloud}=await returningSyncFixture();
+    if(mode==='failure')cloud.error={message:'unavailable'};
+    if(mode==='offline')cloud.beforeRead=async()=>{
+      c.navigator.onLine=false;
+      for(const fn of r.windowEvents.get('offline'))fn();
+      assert.equal(content.inert,false);
+    };
+    const pending=c.checkVisibleCloudSync();
+    if(mode==='pin')c.kaasiAppLocked=true;
+    await pending;
+    assert.equal(content.inert,mode==='pin');
+    assert.equal(overlay.hidden,true);
+    assert.equal(r.run('state.accounts[0].balance'),1000);
+  }
+});
+
+test('subsequent PIN unlock checks immediately without a preloader',async()=>{
+  const {c,content,cloud}=await returningSyncFixture();
+  c.kaasiAppLocked=true;
+  c.onAppUnlocked();
+  assert.equal(content.inert,true);
+  assert.equal(cloud.calls.length,1);
+});
+
 test('automatic downloads defer for drafts, open modals, hidden tabs and input during requests',async()=>{
   for(const obstacle of ['draft','modal','hidden','typing']) {
     const r=runtime(),original=JSON.parse(r.storage.get('KaasiData'));

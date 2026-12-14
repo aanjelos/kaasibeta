@@ -16,7 +16,7 @@ function finishStartupSync(timedOut = false) {
   delete window.releaseStartupSync;
   release();
 }
-function beginCloudRestoreLock({ startup = false } = {}) {
+function beginCloudRestoreLock({ startup = false, returning = false } = {}) {
   if (cloudRestoreInteractionLocked) return () => {};
   const overlay = document.getElementById('cloudRestoreOverlay');
   if (!overlay) return () => {};
@@ -29,7 +29,18 @@ function beginCloudRestoreLock({ startup = false } = {}) {
   if(typeof dismissSourceFloatingUI==='function')dismissSourceFloatingUI();
   document.body?.classList?.add('cloud-restoring');
   for (const [element] of previous) element.inert = true;
-  if (!startup) {
+  let timer, restoreMessage;
+  if (returning) {
+    timer = setTimeout(() => {
+      const title = overlay.querySelector("strong"), description = overlay.querySelector("span");
+      const oldTitle = title.textContent, oldDescription = description.textContent;
+      restoreMessage = () => { title.textContent = oldTitle; description.textContent = oldDescription; };
+      title.textContent = "Syncing Your Data…";
+      description.textContent = "Checking for changes across your devices.";
+      overlay.hidden = false;
+      overlay.focus?.({preventScroll:true});
+    }, 500);
+  } else if (!startup) {
     overlay.hidden = false;
     overlay.focus?.({preventScroll:true});
   }
@@ -37,6 +48,8 @@ function beginCloudRestoreLock({ startup = false } = {}) {
   return () => {
     if (released) return;
     released = true;
+    clearTimeout(timer);
+    restoreMessage?.();
     cloudRestoreInteractionLocked = false;
     document.body?.classList?.remove('cloud-restoring');
     overlay.hidden = true;
@@ -254,6 +267,7 @@ function confirmCloudAccountReplacement(context, which) {
 
 function cloudSyncDownloadSafe(context) {
   return document.visibilityState !== 'hidden' && !storageOperationPending &&
+    !document.getElementById('quickTourSandbox')?.open && !document.getElementById('quickTour')?.open &&
     (typeof hasPendingInlineNote !== 'function' || !hasPendingInlineNote()) &&
     context.activity === cloudSyncActivity &&
     !['amount','description','ccAmount','ccDescription'].some(id => document.getElementById(id)?.value?.trim()) &&
@@ -829,14 +843,14 @@ function automaticCloudSyncEnabled() {
   return !!(window.uiInitialized && supabaseUser && supabaseClient && KaasiStorage.ready &&
     KaasiStorage.mode === 'indexeddb' && state.settings?.initialSetupDone && !isAppLocked() && !KaasiStorage.stale);
 }
-function scheduleAutomaticCloudSync(delay = 500) {
+function scheduleAutomaticCloudSync(delay = 500, { returning = false } = {}) {
   clearTimeout(automaticCloudSyncTimer);
   window.cloudSyncPriorityPending = !window.cloudSessionCheckPending && automaticCloudSyncEnabled() && !settingsCloudSyncDeferred();
   finishStartupSync();
   if (typeof refreshKaasiUpdateNotice === 'function') refreshKaasiUpdateNotice();
   if (!window.cloudSyncPriorityPending) return;
-  const scheduled = automaticCloudSyncTimer = setTimeout(async () => {
-    try { await runAutomaticCloudSync(); }
+  const run = async () => {
+    try { await runAutomaticCloudSync(false, returning); }
     finally {
       // A newer save may have queued a follow-up while this request was running.
       if (scheduled === automaticCloudSyncTimer) {
@@ -847,9 +861,12 @@ function scheduleAutomaticCloudSync(delay = 500) {
         if(typeof Subscriptions !== 'undefined')Subscriptions.scheduleReminder();
       }
     }
-  }, Math.max(delay, automaticCloudSyncFailures ? 5000 * 2 ** automaticCloudSyncFailures : 0));
+  };
+  const scheduled = automaticCloudSyncTimer = returning ? null :
+    setTimeout(run, Math.max(delay, automaticCloudSyncFailures ? 5000 * 2 ** automaticCloudSyncFailures : 0));
+  if (returning) return run();
 }
-async function runAutomaticCloudSync(allowHidden = false) {
+async function runAutomaticCloudSync(allowHidden = false, returning = false) {
   if (window.cloudSessionCheckPending || !automaticCloudSyncEnabled() || !navigator.onLine || cloudSyncBusy || storageOperationPending ||
     settingsCloudSyncDeferred() || (!allowHidden && document.visibilityState === 'hidden')) return;
   if(automaticSyncPaused()){automaticCloudSyncLastCheck=Date.now();await refreshCloudSyncStatus();return;}
@@ -859,11 +876,26 @@ async function runAutomaticCloudSync(allowHidden = false) {
     cloudSyncReview = null;
   }
   automaticCloudSyncLastCheck = Date.now();
-  await syncCloudData({automatic:true});
+  if (!returning || cloudRestoreInteractionLocked || !cloudSyncDownloadSafe({activity:cloudSyncActivity})) {
+    return syncCloudData({automatic:true});
+  }
+  // Lock before the first network read. Never release in the middle of a local replacement.
+  const release = beginCloudRestoreLock({returning:true});
+  const offline = () => {
+    ++cloudSyncActivity;
+    if (!storageOperationPending) release();
+  };
+  window.addEventListener('offline', offline);
+  try { await syncCloudData({automatic:true}); }
+  finally {
+    window.removeEventListener('offline', offline);
+    release();
+  }
 }
 function checkVisibleCloudSync() {
-  if (document.visibilityState === 'hidden' || Date.now() - automaticCloudSyncLastCheck < 3000) return;
-  scheduleAutomaticCloudSync(0);
+  if (document.visibilityState === 'hidden' || !navigator.onLine || window.releaseStartupSync ||
+      cloudSyncBusy || Date.now() - automaticCloudSyncLastCheck < 3000) return;
+  return scheduleAutomaticCloudSync(0, {returning:true});
 }
 window.addEventListener('focus', checkVisibleCloudSync);
 window.addEventListener('online', () => { automaticCloudSyncFailures = 0; scheduleAutomaticCloudSync(0); updateHeaderShortcutButtons(); });

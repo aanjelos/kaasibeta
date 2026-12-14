@@ -2,6 +2,10 @@
 
 Versioned features, bug fixes, and maintenance updates for Kaasi Beta, listed newest first. V8 development builds use `v7.<internal number>m` until the public V8 release. Earlier maintenance builds are in the [V7 changelog](v7%20Changelog/CHANGELOG_v7.md).
 
+## v7.657m
+
+- Check for cloud changes immediately on return or repeat PIN unlock when due. Protect the idle dashboard during the check and show the syncing overlay after 500 ms without replaying startup. Preserve drafts, open forms and offline access.
+
 ## v7.656m
 
 - Close the comparison and confirmation together after keeping either sync copy. Prevent the same history issue from reopening Manage Subscription after skipping a renewal or deleting a subscription.
