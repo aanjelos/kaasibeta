@@ -26,6 +26,9 @@ function beginCloudRestoreLock({ startup = false, returning = false } = {}) {
     !['SCRIPT','STYLE','LINK'].includes(element.tagName));
   const previous = blocked.map(element => [element, !!element.inert]);
   cloudRestoreInteractionLocked = true;
+  // Flush the focused field's native change before measuring sync activity.
+  // Otherwise the delayed overlay can look like an edit during the request.
+  if (returning && ['transactionForm','ccTransactionForm'].includes(origin?.form?.id)) origin.blur();
   if(typeof dismissSourceFloatingUI==='function')dismissSourceFloatingUI();
   document.body?.classList?.add('cloud-restoring');
   for (const [element] of previous) element.inert = true;
@@ -266,13 +269,51 @@ function confirmCloudAccountReplacement(context, which) {
 }
 
 function cloudSyncDownloadSafe(context) {
+  const active = document.activeElement;
+  const entryFocus = context.preserveEntries && ['transactionForm','ccTransactionForm'].includes(active?.form?.id);
   return document.visibilityState !== 'hidden' && !storageOperationPending &&
     !document.getElementById('quickTourSandbox')?.open && !document.getElementById('quickTour')?.open &&
     (typeof hasPendingInlineNote !== 'function' || !hasPendingInlineNote()) &&
     context.activity === cloudSyncActivity &&
-    !['amount','description','ccAmount','ccDescription'].some(id => document.getElementById(id)?.value?.trim()) &&
-    !document.activeElement?.matches?.('input,select,textarea,[contenteditable="true"]') &&
+    (context.preserveEntries || !['amount','description','ccAmount','ccDescription'].some(id => document.getElementById(id)?.value?.trim())) &&
+    (entryFocus || !active?.matches?.('input,select,textarea,[contenteditable="true"]')) &&
     ![...document.querySelectorAll('.modal')].some(modal => getComputedStyle(modal).display !== 'none');
+}
+
+// Snapshot only dashboard controls, never balances or saved records. Restore against
+// the freshly populated options, including when the storage replacement rolls back.
+function captureCloudEntryDrafts() {
+  const type = $('#transactionType').value;
+  const fields = [];
+  if (type !== 'note' && ($('#amount').value || $('#description').value || $('#category').value ||
+      $('#account').selectedIndex > 0 || type === 'transfer' || type === 'income')) {
+    fields.push('transactionType', 'amount', 'description', 'date');
+    if (type === 'transfer') fields.push('transferFrom', 'transferTo', 'transferFee');
+    else fields.push('account');
+    if (type !== 'income') fields.push('category');
+  }
+  if ($('#ccAmount').value || $('#ccDescription').value || $('#ccPurchaseCategory').value) {
+    fields.push('ccAmount', 'ccDescription', 'ccDate', 'ccPurchaseCategory');
+  }
+  const values = fields.map(id => [id, document.getElementById(id).value]);
+  return () => {
+    const missing = new Set();
+    for (const [id, value] of values) {
+      const field = document.getElementById(id);
+      if (field.selectedOptions?.[0]?.dataset.needsChoice && !value) continue;
+      if (field.value !== value) field.value = value;
+      if (!value || field.value === value || field.tagName !== 'SELECT') continue;
+      const label = ['category','ccPurchaseCategory'].includes(id) ? 'category' : 'account';
+      missing.add(label);
+      if (id === 'category') field.value = '';
+      else requireEntryChoice(field, label);
+    }
+    if (type === 'transfer' && missing.has('account')) updateTransferAccountOptions();
+    if (missing.size) showNotification('Your draft is still here. Choose a new ' + [...missing].join(' and ') + ' before saving.', 'warning', 8000);
+    if (fields.includes('ccAmount') && state.settings.showCcDashboardSection === false) {
+      $('#creditCardDashboardSection').style.display = '';
+    }
+  };
 }
 
 function cloudSyncStatusText() {
@@ -447,7 +488,14 @@ async function downloadCloudSync(context) {
   await assertCloudSyncLocal(context);
   assertCloudSyncOwnership(context);
   if (context.automatic && !cloudSyncDownloadSafe(context)) return;
-  await applyImportedData(context.cloud, context.revision, {source:'cloud'});
+  if (context.preserveEntries && $('#transactionType').value === 'transfer' &&
+      context.cloud.accounts.filter(account => !account.hidden).length < 2) {
+    showNotification('The cloud copy has fewer than two available accounts. Sync will wait until you leave Transfer.', 'warning', 8000);
+    return;
+  }
+  const restoreEntries = context.preserveEntries ? captureCloudEntryDrafts() : null;
+  try { await applyImportedData(context.cloud, context.revision, {source:'cloud'}); }
+  finally { restoreEntries?.(); }
   assertCloudSyncOwnership(context);
   // applyImportedData normalizes legacy optional defaults; baseline matches what was actually saved.
   await recordCloudSync(context.userId, KaasiStorage.current, context.updatedAt, false);
@@ -512,6 +560,7 @@ async function syncCloudData(options = {}) {
     if (direction === "local_newer") { await uploadCloudSync(context); return; }
     // Prompt once per cloud revision, after the active form/dialog is finished.
     const reviewKey = `${userId}:${context.updatedAt}`;
+    context.preserveEntries = automatic && options.returning && direction === 'cloud_newer';
     if (automatic && (direction === 'review' || direction === 'conflict') && automaticCloudReviewsSeen.has(reviewKey)) return;
     if (automatic && !cloudSyncDownloadSafe(context)) return;
     if (direction === 'cloud_newer') releaseRestoreLock = beginCloudRestoreLock();
@@ -876,7 +925,7 @@ async function runAutomaticCloudSync(allowHidden = false, returning = false) {
     cloudSyncReview = null;
   }
   automaticCloudSyncLastCheck = Date.now();
-  if (!returning || cloudRestoreInteractionLocked || !cloudSyncDownloadSafe({activity:cloudSyncActivity})) {
+  if (!returning || cloudRestoreInteractionLocked || !cloudSyncDownloadSafe({activity:cloudSyncActivity, preserveEntries:true})) {
     return syncCloudData({automatic:true});
   }
   // Lock before the first network read. Never release in the middle of a local replacement.
@@ -886,7 +935,7 @@ async function runAutomaticCloudSync(allowHidden = false, returning = false) {
     if (!storageOperationPending) release();
   };
   window.addEventListener('offline', offline);
-  try { await syncCloudData({automatic:true}); }
+  try { await syncCloudData({automatic:true, returning:true}); }
   finally {
     window.removeEventListener('offline', offline);
     release();

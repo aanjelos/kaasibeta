@@ -735,17 +735,30 @@ function compareCategoryNames(a, b) {
   return aOther === bOther ? a.localeCompare(b) : aOther ? 1 : -1;
 }
 
+// A missing draft selection must stay unresolved even if another save rebuilds the options.
+function requireEntryChoice(select, label) {
+  const option = document.createElement('option');
+  option.value = '';
+  option.textContent = label === 'account' ? 'Select Account' : 'Select Category';
+  option.disabled = true;
+  option.dataset.needsChoice = 'true';
+  select.prepend(option);
+  option.selected = true;
+}
+
 function updateTransferAccountOptions() {
   const from = document.getElementById("transferFrom");
   const to = document.getElementById("transferTo");
   if (!from || !to) return;
   const accounts = state.accounts.filter((account) => !account.hidden);
   const valid = (value) => accounts.some((account) => account.id === value);
-  const fromValue = valid(from.value) ? from.value : (accounts.find((account) => account.id !== 'cash')?.id || accounts[0]?.id || "");
+  const pendingFrom = from.selectedOptions?.[0]?.dataset.needsChoice;
+  const pendingTo = to.selectedOptions?.[0]?.dataset.needsChoice;
+  const fromValue = pendingFrom ? "" : valid(from.value) ? from.value : (accounts.find((account) => account.id !== 'cash')?.id || accounts[0]?.id || "");
   const toValue = valid(to.value) && to.value !== fromValue ? to.value : (accounts.find((account) => account.id === 'cash' && account.id !== fromValue)?.id || accounts.find((account) => account.id !== fromValue)?.id || "");
-  const fill = (select, selected, disabledId) => {
+  const fill = (select, selected, disabledId, pending) => {
     select.innerHTML = "";
-    if (!selected) {
+    if (!selected && !pending) {
       const option = document.createElement("option");
       option.value = "";
       option.textContent = "No other account available";
@@ -759,9 +772,10 @@ function updateTransferAccountOptions() {
       select.appendChild(option);
     });
     select.value = selected;
+    if (pending) requireEntryChoice(select, 'account');
   };
-  fill(from, fromValue, null);
-  fill(to, toValue, fromValue);
+  fill(from, fromValue, null, pendingFrom);
+  fill(to, toValue, fromValue, pendingTo);
   const type = document.getElementById("transactionType");
   const transferOption = type?.querySelector('option[value="transfer"]');
   if (transferOption) {
@@ -782,7 +796,9 @@ function updateTransferAccountOptions() {
 function populateDropdowns() {
   const ccPurchaseCategory = document.getElementById("ccPurchaseCategory");
   if (ccPurchaseCategory) {
+    const pending = ccPurchaseCategory.selectedOptions?.[0]?.dataset.needsChoice;
     ccPurchaseCategory.innerHTML = ccPurchaseCategoryOptions(getCcPurchaseCategory({category: ccPurchaseCategory.value}));
+    if (pending) requireEntryChoice(ccPurchaseCategory, 'category');
   }
   const accountSelects = $$(
     'select[name="account"], select[name="receivableSourceAccount"], select[name="payDebtAccount"], select[name="recPaymentAccount"], select[name="instPayAccount"], select[name="ccPayFromAccount"], #modalAccount, #recSourceAccountAdd, #recSourceAccountEdit, #modalCcPayFromAccount, #modalInstPayAccount, #modalPayDebtAccount, #modalTransferFrom, #modalTransferTo'
@@ -795,6 +811,7 @@ function populateDropdowns() {
 
   accountSelects.forEach((s) => {
     if (!s) return;
+    const pending = s.selectedOptions?.[0]?.dataset.needsChoice;
     const currentValue = s.value;
     s.innerHTML = "";
     visibleAccounts.forEach((a) => {
@@ -804,7 +821,9 @@ function populateDropdowns() {
       s.appendChild(o);
     });
 
-    if (Array.from(s.options).some((opt) => opt.value === currentValue)) {
+    if (pending) {
+      requireEntryChoice(s, 'account');
+    } else if (Array.from(s.options).some((opt) => opt.value === currentValue)) {
       s.value = currentValue;
     } else if (s.options.length > 0) {
       const defaultPaymentId = state.settings?.defaultCcPaymentAccountId;

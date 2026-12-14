@@ -3195,6 +3195,10 @@ function openCcHistoryModal() {
 
 async function handleCcTransactionSubmit(event) {
   event.preventDefault();
+  if (event.target.querySelector?.('#ccPurchaseCategory')?.selectedOptions?.[0]?.dataset.needsChoice) {
+    showNotification("Choose a new category or select Uncategorized before saving.", "error");
+    return;
+  }
   const form = event.target,
     formData = new FormData(form);
   const amount = parseAmountValue(formData.get("ccAmount"));
@@ -3243,7 +3247,11 @@ async function handleCcTransactionSubmit(event) {
   if ($("#ccHistoryModal").style.display === "block") openCcHistoryModal();
   form.reset();
   const categoryInput = form.querySelector("#ccPurchaseCategory");
-  if (categoryInput) categoryInput.value = "";
+  if (categoryInput) {
+    categoryInput.querySelector?.('option[data-needs-choice]')?.remove();
+    categoryInput.value = "";
+  }
+  if (state.settings.showCcDashboardSection === false) updateCcDashboardSectionVisibility();
 }
 
 function openEditCcTransactionModal(ccTransactionId) {

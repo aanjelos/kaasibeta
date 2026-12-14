@@ -2066,14 +2066,83 @@ test('return locks before reading, coalesces focus and visibility, and delays th
   }
 });
 
-test('return leaves drafts, open forms, offline and paused devices usable',async()=>{
-  for(const id of ['amount','description','ccAmount','ccDescription','note','modal','offline','paused']){
+test('return sync refreshes saved data without saving or resetting either dashboard draft',async()=>{
+  for(const type of ['expense','income','transfer']){
+    const {r,c,content,cloud}=await returningSyncFixture();
+    const values={transactionType:type,amount:'121.25',description:'Lunch',date:'2026-10-05',
+      account:'cash',category:'Other',transferFrom:'bank_1',transferTo:'cash',transferFee:'12.50',
+      ccAmount:'70.11',ccDescription:'Coffee',ccDate:'2026-10-11',ccPurchaseCategory:'Other'};
+    for(const [id,value] of Object.entries(values)) r.element('#'+id).value=value;
+    c.document.activeElement=r.element('#description');
+    c.document.activeElement.form.id='transactionForm';
+    c.document.activeElement.matches=()=>true;
+    c.initializeUI=()=>{
+      for(const id of Object.keys(values)){
+        if(type==='transfer' && id==='account' || type!=='transfer' && id.startsWith('transfer') || type==='income' && id==='category') continue;
+        r.element('#'+id).value='';
+      }
+    };
+    const pending=c.checkVisibleCloudSync();
+    assert.equal(content.inert,true);
+    await pending;
+    assert.equal(content.inert,false);
+    assert.equal(c.KaasiStorage.current.accounts[0].balance,700);
+    assert.equal(c.KaasiStorage.current.transactions.length,0);
+    assert.equal(c.KaasiStorage.current.creditCard.transactions.length,0);
+    assert.ok(cloud.calls.every(call=>call.type==='read'));
+    for(const [id,value] of Object.entries(values)) assert.equal(r.element('#'+id).value,value,id);
+  }
+});
+
+test('return defers an impossible transfer instead of turning the draft into an expense',async()=>{
+  const {r,c,cloud}=await returningSyncFixture();
+  r.element('#transactionType').value='transfer';
+  r.element('#amount').value='25';
+  // Import restores missing default accounts. Hide them as Settings does.
+  for(const account of cloud.row.data.accounts) account.hidden=account.id!=='cash';
+  await c.checkVisibleCloudSync();
+  assert.equal(c.KaasiStorage.current.accounts[0].balance,1000);
+  assert.equal(r.element('#transactionType').value,'transfer');
+  assert.equal(r.element('#amount').value,'25');
+  assert.equal(r.run('cloudRestoreInteractionLocked'),false);
+  assert.ok(r.notices.some(([message])=>message.includes('fewer than two')));
+});
+
+test('a removed card draft category needs an explicit choice even though categories are optional',async()=>{
+  const r=runtime(), c=r.context, select=r.element('#ccPurchaseCategory');
+  const form={values:{ccDescription:'Draft',ccAmount:'120',ccDate:'2026-10-21'},querySelector:()=>select};
+  select.selectedOptions=[{dataset:{needsChoice:'true'}}];
+  await c.handleCcTransactionSubmit({preventDefault(){},target:form});
+  assert.equal(c.KaasiStorage.current.creditCard.transactions.length,0);
+  assert.ok(r.notices.some(([message])=>message.includes('Uncategorized')));
+});
+
+test('a return never replaces saved edits, a changed remote revision or a draft edited during the check',async()=>{
+  for(const mode of ['conflict','remote','typing','failed write']){
+    const {r,c,cloud}=await returningSyncFixture();
+    r.element('#description').value='Draft';
+    if(mode==='conflict')await r.run('state.accounts[0].balance=800;saveData()');
+    if(mode==='remote')cloud.beforeRead=async call=>{if(call.fields!=='updated_at')cloud.row.updated_at='2026-10-23T00:00:00Z';};
+    if(mode==='typing')cloud.beforeRead=async()=>{
+      r.element('#description').value='Still typing';
+      for(const fn of r.documentEvents.get('input'))fn();
+    };
+    if(mode==='failed write')r.localStorage.failMain=true;
+    await c.checkVisibleCloudSync();
+    assert.equal(c.KaasiStorage.current.accounts[0].balance,mode==='conflict'?800:1000);
+    assert.equal(r.element('#description').value,mode==='typing'?'Still typing':'Draft');
+    assert.equal(cloud.row.data.accounts[0].balance,700);
+    assert.equal(r.run('cloudRestoreInteractionLocked'),false);
+  }
+});
+
+test('return leaves notes, open forms, offline and paused devices usable',async()=>{
+  for(const id of ['note','modal','offline','paused']){
     const {r,c,content,overlay,cloud}=await returningSyncFixture();
     if(id==='offline')c.navigator.onLine=false;
     else if(id==='paused')r.storage.set('kaasi_auto_sync_paused','true');
     else if(id==='note')c.hasPendingInlineNote=()=>true;
     else if(id==='modal')c.document.querySelectorAll=()=>[r.element('#batchEntryModal')];
-    else r.element('#'+id).value='123';
     const pending=c.checkVisibleCloudSync();
     assert.ok(!content.inert,id);
     await pending;

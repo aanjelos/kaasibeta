@@ -2,6 +2,10 @@
 
 Versioned features, bug fixes, and maintenance updates for Kaasi Beta, listed newest first. V8 development builds use `v7.<internal number>m` until the public V8 release. Earlier maintenance builds are in the [V7 changelog](v7%20Changelog/CHANGELOG_v7.md).
 
+## v7.658m
+
+- Preserve unfinished Add Entry and Credit Card Entry fields in memory when a newer cloud copy loads on return. Require a fresh choice for unavailable accounts or categories and defer transfers that no longer have two available accounts.
+
 ## v7.657m
 
 - Check for cloud changes immediately on return or repeat PIN unlock when due. Protect the idle dashboard during the check and show the syncing overlay after 500 ms without replaying startup. Preserve drafts, open forms and offline access.
