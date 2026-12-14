@@ -1059,7 +1059,7 @@ const settingsTabsConfig = [
   { label: "Categories", targetPanelId: "settingsCategoriesPanel", group: "Money", icon: "tags", hint: "Organize expenses & hidden categories", description: "Manage categories and how hidden categories are used." },
   { label: "Budgets", targetPanelId: "settingsBudgetsPanel", group: "Money", icon: "chart-pie", hint: "Monthly limits & budget sorting", description: "Set spending limits and organize your budgets." },
   { label: "Subscriptions", targetPanelId: "settingsSubscriptionsPanel", group: "Money", icon: "calendar-check", hint: "Active subscriptions & paused renewals", description: "Manage your recurring payments and reminders." },
-  { label: "Appearance", targetPanelId: "settingsAppearancePanel", group: "App", icon: "palette", hint: "Theme, calculator & dashboard", description: "Choose your theme and what appears on the dashboard." },
+  { label: "Display", targetPanelId: "settingsAppearancePanel", group: "App", icon: "palette", hint: "Theme, calculator & dashboard", description: "Choose your theme and what appears on the dashboard." },
   { label: "Data & Backups", targetPanelId: "settingsDataManagementPanel", group: "App", icon: "cloud", hint: "Sync, files, storage & reminders", description: "Manage backups and saved data on this device." },
   { label: "Security", targetPanelId: "settingsSecurityPanel", group: "App", icon: "shield-alt", hint: "PIN lock & security question", description: "Manage your app PIN and security question." },
   { label: "About & Support", targetPanelId: "settingsAboutPanel", group: "Information", icon: "info-circle", hint: "About Kaasi & getting in touch", description: "About Kaasi and how to get in touch." },

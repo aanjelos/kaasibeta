@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="robots" content="noindex, nofollow" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="application-version" content="v7.659m" />
+    <meta name="application-version" content="v7.660m" />
     <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet" />
     <link rel="manifest" href="manifest.json">
     <link rel="apple-touch-icon" href="img/LogoIcon.svg">
@@ -55,11 +55,11 @@
     />
     <!-- SUPABASE JAVASCRIPT CLIENT -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0" integrity="sha384-UagCvVPT5XXA0Hx+nJYUAGBFseHT9zBgpJMSebsAxl9lciTwbT+39j5VfRjdP5Tp" crossorigin="anonymous"></script>
-    <link rel="stylesheet" href="style.css?v=v7.659m" />
-    <link rel="stylesheet" href="settings-workspace.css?v=v7.659m" />
-    <link rel="stylesheet" href="onboarding.css?v=v7.659m" />
-    <link rel="stylesheet" href="tailwind.css?v=v7.659m" />
-    <link rel="stylesheet" href="batch-entry.css?v=v7.659m" />
+    <link rel="stylesheet" href="style.css?v=v7.660m" />
+    <link rel="stylesheet" href="settings-workspace.css?v=v7.660m" />
+    <link rel="stylesheet" href="onboarding.css?v=v7.660m" />
+    <link rel="stylesheet" href="tailwind.css?v=v7.660m" />
+    <link rel="stylesheet" href="batch-entry.css?v=v7.660m" />
 
     <script
       async
@@ -945,7 +945,7 @@
                 style="background-color: var(--bg-tertiary)"
               >
                 <h3 class="text-lg font-semibold mb-3">
-                  Exclusion Rules
+                  Hidden Category Rules
                 </h3>
                 <p class="text-xs text-gray-300 mb-4">
                   Choose whether hidden categories count toward charts, totals, reports and Stats.
@@ -1133,7 +1133,7 @@
                 class="card !p-4"
                 style="background-color: var(--bg-tertiary)"
               >
-                <h3 class="text-lg font-semibold mb-3">Sync across devices</h3>
+                <h3 class="text-lg font-semibold mb-3">Sync Across Devices</h3>
 
                 <!-- Logged Out State (Visible by default) -->
                 <div id="cloudBackupLoggedOut">
@@ -1183,7 +1183,7 @@
                 style="background-color: var(--bg-tertiary)"
               >
                 <h3 class="text-lg font-semibold mb-3">
-                  Backup files
+                  Backup Files
                 </h3>
 
                 <div class="flex flex-col sm:flex-row gap-3">
@@ -1320,12 +1320,12 @@
               </div>
 
               <div
-                class="card !p-4"
-                style="background-color: var(--bg-tertiary)"
+                class="card !p-4 space-y-4 bg-tertiary"
               >
+                <h3 class="text-base font-semibold">Dashboard</h3>
                 <div class="flex items-center justify-between">
                   <div>
-                    <h3 class="text-base font-semibold">Show Calculator Button</h3>
+                    <h4 class="text-sm font-medium">Show Calculator Button</h4>
                     <p class="text-xs text-gray-300">Show calculator icon inside amount input fields to enable the Math Toolbar</p>
                   </div>
                   <label class="relative inline-flex items-center cursor-pointer">
@@ -1333,12 +1333,6 @@
                     <div class="w-11 h-6 bg-gray-500 peer-focus:outline-none rounded-full peer peer-checked:bg-accent-500 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all"></div>
                   </label>
                 </div>
-              </div>
-              <div
-                class="card !p-4 space-y-4 bg-tertiary"
-              >
-                <h3 class="text-base font-semibold border-b border-gray-600 pb-2 mb-2">Customize Dashboard</h3>
-
                 <div class="flex items-center justify-between">
                   <div>
                     <h4 class="text-sm font-medium">Hide Total Potential</h4>
@@ -1374,7 +1368,7 @@
 
                 <div class="settings-control-row settings-reminder-row flex flex-col sm:flex-row sm:items-center justify-between">
                   <div>
-                    <label for="settingsUpcomingPaymentsWindow" class="block text-sm font-medium">Upcoming Payments Window</label>
+                    <label for="settingsUpcomingPaymentsWindow" class="block text-sm font-medium">Show Payments Due Within</label>
                     <p id="upcomingPaymentsWindowHelp" class="text-xs text-gray-300">Choose how early subscription renewals and dated debts appear in Upcoming Payments. Overdue unpaid items are always shown.</p>
                   </div>
                   <select id="settingsUpcomingPaymentsWindow" class="w-full sm:w-[220px] flex-shrink-0" aria-describedby="upcomingPaymentsWindowHelp">
@@ -2107,32 +2101,32 @@
       class="fixed bottom-5 right-5 z-[999999] space-y-2 max-w-xs"
     ></div>
 
-    <script src="js/globals.js?v=v7.659m" defer></script>
-    <script src="js/import-validation.js?v=v7.659m" defer></script>
-    <script src="js/storage.js?v=v7.659m" defer></script>
-    <script src="js/storage-ui.js?v=v7.659m" defer></script>
-    <script src="js/animations.js?v=v7.659m" defer></script>
-    <script src="js/data-sync.js?v=v7.659m" defer></script>
-    <script src="js/cloud-sync.js?v=v7.659m" defer></script>
-    <script src="js/math-tool.js?v=v7.659m" defer></script>
-    <script src="js/settings.js?v=v7.659m" defer></script>
-    <script src="js/charts.js?v=v7.659m" defer></script>
-    <script src="js/ui.js?v=v7.659m" defer></script>
-    <script src="js/settings-workspace.js?v=v7.659m" defer></script>
-    <script src="js/features.js?v=v7.659m" defer></script>
-    <script src="js/subscription-assets.js?v=v7.659m" defer></script>
-    <script src="js/subscription-services.js?v=v7.659m" defer></script>
-    <script src="js/subscriptions.js?v=v7.659m" defer></script>
-    <script src="js/security.js?v=v7.659m" defer></script>
-    <script src="js/milestones.js?v=v7.659m" defer></script>
-    <script src="js/stats.js?v=v7.659m" defer></script>
-    <script src="js/onboarding.js?v=v7.659m" defer></script>
-    <template id="quickTourDemoAssets"><script src="js/quick-tour-demo.js?v=v7.659m" defer></script></template>
-    <script src="js/quick-tour.js?v=v7.659m" defer></script>
-    <script src="js/app.js?v=v7.659m" defer></script>
-    <script src="js/history-suggestions.js?v=v7.659m" defer></script>
-    <script src="js/quick-tour-sandbox.js?v=v7.659m" defer></script>
-    <script src="js/batch-entry.js?v=v7.659m" defer></script>
+    <script src="js/globals.js?v=v7.660m" defer></script>
+    <script src="js/import-validation.js?v=v7.660m" defer></script>
+    <script src="js/storage.js?v=v7.660m" defer></script>
+    <script src="js/storage-ui.js?v=v7.660m" defer></script>
+    <script src="js/animations.js?v=v7.660m" defer></script>
+    <script src="js/data-sync.js?v=v7.660m" defer></script>
+    <script src="js/cloud-sync.js?v=v7.660m" defer></script>
+    <script src="js/math-tool.js?v=v7.660m" defer></script>
+    <script src="js/settings.js?v=v7.660m" defer></script>
+    <script src="js/charts.js?v=v7.660m" defer></script>
+    <script src="js/ui.js?v=v7.660m" defer></script>
+    <script src="js/settings-workspace.js?v=v7.660m" defer></script>
+    <script src="js/features.js?v=v7.660m" defer></script>
+    <script src="js/subscription-assets.js?v=v7.660m" defer></script>
+    <script src="js/subscription-services.js?v=v7.660m" defer></script>
+    <script src="js/subscriptions.js?v=v7.660m" defer></script>
+    <script src="js/security.js?v=v7.660m" defer></script>
+    <script src="js/milestones.js?v=v7.660m" defer></script>
+    <script src="js/stats.js?v=v7.660m" defer></script>
+    <script src="js/onboarding.js?v=v7.660m" defer></script>
+    <template id="quickTourDemoAssets"><script src="js/quick-tour-demo.js?v=v7.660m" defer></script></template>
+    <script src="js/quick-tour.js?v=v7.660m" defer></script>
+    <script src="js/app.js?v=v7.660m" defer></script>
+    <script src="js/history-suggestions.js?v=v7.660m" defer></script>
+    <script src="js/quick-tour-sandbox.js?v=v7.660m" defer></script>
+    <script src="js/batch-entry.js?v=v7.660m" defer></script>
   </body>
 </html>
 

@@ -33,7 +33,7 @@ const SettingsWorkspace = (() => {
     document.getElementById("settingsAddBudgetHost").appendChild(document.getElementById("addBudgetForm").closest(".card"));
 
     const dataPanel = document.getElementById("settingsDataManagementPanel");
-    for (const id of ["storageSizeInfo", "cloudBackupLoggedOut", "exportDataBtn", "shortcutLocal", "settingsBackupReminderFreq", "initiateDeleteBtn"]) {
+    for (const id of ["cloudBackupLoggedOut", "exportDataBtn", "settingsBackupReminderFreq", "shortcutLocal", "storageSizeInfo", "initiateDeleteBtn"]) {
       dataPanel.appendChild(document.getElementById(id).closest(".card"));
     }
     const cloud = document.getElementById("cloudBackupLoggedIn");

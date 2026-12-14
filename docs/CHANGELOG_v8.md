@@ -2,6 +2,10 @@
 
 Versioned features, bug fixes, and maintenance updates for Kaasi Beta, listed newest first. V8 development builds use `v7.<internal number>m` until the public V8 release. Earlier maintenance builds are in the [V7 changelog](v7%20Changelog/CHANGELOG_v7.md).
 
+## v7.660m
+
+- Rename Appearance to Display, group dashboard controls together, show categories before their exclusion rules, and lead Data & Backups with sync and backup files.
+
 ## v7.659m
 
 - Keep unfinished Batch Entry rows and IDs intact during return-time sync. Check for cloud changes before online saves, flag unavailable accounts and categories, and retain the draft on conflicts or failed checks. Offline and paused saves stay local.
