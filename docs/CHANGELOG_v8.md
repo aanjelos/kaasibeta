@@ -2,6 +2,10 @@
 
 Versioned features, bug fixes, and maintenance updates for Kaasi Beta, listed newest first. V8 development builds use `v7.<internal number>m` until the public V8 release. Earlier maintenance builds are in the [V7 changelog](v7%20Changelog/CHANGELOG_v7.md).
 
+## v7.656m
+
+- Close the comparison and confirmation together after keeping either sync copy. Prevent the same history issue from reopening Manage Subscription after skipping a renewal or deleting a subscription.
+
 ## v7.655m
 
 - Align the PDF budget column heading with its amounts when space is reserved for “over”.

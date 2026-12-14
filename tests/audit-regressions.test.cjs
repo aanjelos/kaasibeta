@@ -18,6 +18,24 @@ test('backup reminders use the newest valid local or synced export date',()=>{
   }
 });
 
+test('confirmed sync and subscription actions unwind both dialogs without reopening the parent', () => {
+  for (const parent of ['cloudSyncModal', 'formModal']) {
+    const r = runtime(), c = r.context, moves = [];
+    const base = parent === 'formModal' ? ['subscriptionsModal'] : [];
+    c.history.state = { modalOpen:true, modalId:'confirmationModal', openModals:[...base, parent, 'confirmationModal'] };
+    c.history.go = delta => moves.push(delta);
+    c.history.back = () => moves.push(-1);
+    for (const id of c.history.state.openModals) r.element('#'+id).style.display = 'block';
+    c.closeModal(parent);
+    c.closeModal('confirmationModal');
+    assert.deepEqual(moves, [-2]);
+    c.history.state = { openModals:base };
+    for (const fn of r.windowEvents.get('popstate')) fn({state:c.history.state});
+    for (const id of [parent, 'confirmationModal']) assert.equal(r.element('#'+id).style.display, 'none');
+    if (base.length) assert.equal(r.element('#subscriptionsModal').style.display, 'block');
+  }
+});
+
 test('the automatic backup reminder dismisses without consuming browser history', () => {
   const r = runtime(), c = r.context;
   let pushes = 0, backs = 0;

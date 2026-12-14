@@ -886,6 +886,16 @@ function closeModal(modalId, { trackHistory = true } = {}) {
       });
     }
   }
+  // A successful action may close its parent while the confirmation is still
+  // on top. Going back just once would reopen the completed parent on popstate.
+  const stack = history.state?.openModals;
+  const closeBoth = wasOpen && trackHistory && !modalHistoryBackPending &&
+    stack?.at(-2) === modalId && stack.at(-1) === "confirmationModal" &&
+    $("#confirmationModal")?.style.display === "block";
+  if (closeBoth) {
+    $("#confirmationModal").style.display = "none";
+    modalFocusOrigins.delete("confirmationModal");
+  }
   if (modal) {
     modal.style.display = "none";
     updateBodyScrollState();
@@ -901,7 +911,10 @@ function closeModal(modalId, { trackHistory = true } = {}) {
   }
   
   // Clean up history state if closed manually
-  if (wasOpen && trackHistory && !modalHistoryBackPending && history.state?.modalOpen && history.state.modalId === modalId) {
+  if (closeBoth) {
+    modalHistoryBackPending = true;
+    history.go(-2);
+  } else if (wasOpen && trackHistory && !modalHistoryBackPending && history.state?.modalOpen && history.state.modalId === modalId) {
     modalHistoryBackPending = true;
     history.back();
   }
