@@ -2040,6 +2040,82 @@ async function returningSyncFixture() {
   return {r,c,content,overlay,cloud,timers};
 }
 
+async function batchSyncFixture() {
+  const fixture=await returningSyncFixture();
+  const {r,c}=fixture;
+  c.structuredClone=structuredClone;
+  r.run(fs.readFileSync(path.join(root,'js/batch-entry.js'),'utf8'));
+  const modal=r.element('#batchEntryModal');
+  modal.id='batchEntryModal';
+  modal.style.display='block';
+  c.document.querySelectorAll=selector=>selector==='.modal'?[modal]:[];
+  c.getComputedStyle=element=>element.style;
+  fixture.entries=['expense','income'].map((type,i)=>({
+    id:r.run('generateId()'),type,date:'2026-10-20',description:'Test '+i,account:'cash',
+    category:i?null:'Other',amount:i?100.25:40.10,timestamp:100+i
+  }));
+  return fixture;
+}
+
+test('batch preflight pulls cloud changes before a single atomic save and retries cannot duplicate rows',async()=>{
+  const {r,c,cloud,entries}=await batchSyncFixture();
+  await c.checkBatchSyncBeforeSave();
+  assert.equal(c.KaasiStorage.current.accounts[0].balance,700);
+  assert.ok(cloud.calls.every(call=>call.type==='read'));
+  r.localStorage.failMain=true;
+  await assert.rejects(c.saveTransactionBatch(entries),/not saved/);
+  assert.equal(c.KaasiStorage.current.transactions.length,0);
+  assert.equal(c.KaasiStorage.current.accounts[0].balance,700);
+  r.localStorage.failMain=false;
+  await c.checkBatchSyncBeforeSave();
+  await c.saveTransactionBatch(entries);
+  await c.saveTransactionBatch(entries);
+  assert.equal(c.KaasiStorage.current.accounts[0].balance,760.15);
+  assert.deepEqual(c.KaasiStorage.current.transactions.map(t=>t.id),entries.map(t=>t.id));
+  await assert.rejects(c.saveTransactionBatch([entries[0],entries[0]]),/duplicate/);
+  await assert.rejects(c.saveTransactionBatch([{...entries[0],amount:10}]),/already in use/);
+  assert.equal(c.KaasiStorage.current.accounts[0].balance,760.15);
+});
+
+test('batch sync permits returns with the batch open but defers when another dialog is present',async()=>{
+  for(const extra of [false,true]){
+    const {c,r}=await batchSyncFixture();
+    if(extra)c.document.querySelectorAll=()=>[r.element('#batchEntryModal'),{id:'confirmationModal',style:{display:'block'}}];
+    await c.checkVisibleCloudSync();
+    assert.equal(c.KaasiStorage.current.accounts[0].balance,extra?1000:700);
+  }
+});
+
+test('batch preflight never overwrites conflicts or proceeds after failed checks',async()=>{
+  for(const mode of ['conflict','network','revision','account','session']){
+    const {r,c,cloud}=await batchSyncFixture();
+    if(mode==='conflict')await r.run('state.accounts[0].balance=800;saveData()');
+    if(mode==='network')cloud.error={message:'network failure'};
+    if(mode==='revision')cloud.beforeRead=async call=>{if(call.fields!=='updated_at')cloud.row.updated_at='2026-10-23T00:00:00Z';};
+    if(mode==='account')cloud.beforeRead=async()=>r.run('supabaseUser={id:"other-user"}');
+    if(mode==='session')c.cloudSessionCheckPending=true;
+    await assert.rejects(c.checkBatchSyncBeforeSave());
+    assert.ok(cloud.calls.every(call=>call.type==='read'));
+    assert.equal(c.KaasiStorage.current.accounts[0].balance,mode==='conflict'?800:1000);
+    assert.equal(r.run('cloudRestoreInteractionLocked'),false);
+  }
+});
+
+test('offline, local and paused batch saves stay local and invalid rows cannot partially commit',async()=>{
+  for(const mode of ['offline','local','paused']){
+    const {r,c,cloud,entries}=await batchSyncFixture();
+    if(mode==='offline')c.navigator.onLine=false;
+    if(mode==='local')r.run('supabaseUser=null');
+    if(mode==='paused')r.storage.set('kaasi_auto_sync_paused','true');
+    await c.checkBatchSyncBeforeSave();
+    await assert.rejects(c.saveTransactionBatch([entries[0],{...entries[1],account:'missing'}]),/entry 2/);
+    assert.equal(c.KaasiStorage.current.transactions.length,0);
+    await c.saveTransactionBatch(entries);
+    assert.equal(c.KaasiStorage.current.accounts[0].balance,1060.15);
+    assert.equal(cloud.calls.length,0);
+  }
+});
+
 test('return locks before reading, coalesces focus and visibility, and delays the overlay through commit',async()=>{
   for(const slow of [false,true]){
     const {r,c,content,overlay,cloud,timers}=await returningSyncFixture();
@@ -2142,7 +2218,7 @@ test('return leaves notes, open forms, offline and paused devices usable',async(
     if(id==='offline')c.navigator.onLine=false;
     else if(id==='paused')r.storage.set('kaasi_auto_sync_paused','true');
     else if(id==='note')c.hasPendingInlineNote=()=>true;
-    else if(id==='modal')c.document.querySelectorAll=()=>[r.element('#batchEntryModal')];
+    else if(id==='modal')c.document.querySelectorAll=()=>[r.element('#formModal')];
     const pending=c.checkVisibleCloudSync();
     assert.ok(!content.inert,id);
     await pending;

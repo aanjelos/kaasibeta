@@ -810,7 +810,7 @@ function populateDropdowns() {
   const visibleAccounts = state.accounts.filter((acc) => !acc.hidden);
 
   accountSelects.forEach((s) => {
-    if (!s) return;
+    if (!s || s.form?.id === 'batchEntryForm') return;
     const pending = s.selectedOptions?.[0]?.dataset.needsChoice;
     const currentValue = s.value;
     s.innerHTML = "";
@@ -896,6 +896,7 @@ function populateDropdowns() {
   };
 
   categorySelects.forEach(populateCategorySelect);
+  if (typeof refreshBatchEntryChoices === 'function') refreshBatchEntryChoices();
 
   // Populate custom multi-select for Advanced Filters
   const filterDropdownMenu = $("#filterCategoryDropdown");

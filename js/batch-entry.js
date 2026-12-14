@@ -35,6 +35,37 @@ async function saveTransactionBatch(entries) {
   return lowBalances;
 }
 
+// Keep row nodes, IDs, unfinished calculations and dates intact across refreshes.
+function refreshBatchEntryChoices(newRow, initialAccount) {
+  const rows = newRow ? [newRow] : document.getElementById('batchRows').children;
+  if (!rows.length) return;
+  const accounts = state.accounts.filter(account => !account.hidden);
+  const categories = Array.from(document.getElementById('category').options)
+    .filter(option => option.value && option.value !== '-disabled-');
+  let missing = false;
+  for (const row of rows) {
+    const account = row.querySelector('[name="account"]');
+    const category = row.querySelector('[name="category"]');
+    const accountId = initialAccount ?? account.value;
+    const categoryName = category.value;
+    account.replaceChildren(...accounts.map(item => new Option(item.name, item.id)));
+    category.replaceChildren(...categories.map(option => option.cloneNode(true)));
+    for (const [field, value] of [[account, accountId], [category, categoryName]]) {
+      if (value && [...field.options].some(option => option.value === value)) {
+        field.value = value;
+      } else {
+        requireEntryChoice(field, field.name);
+        if (value && !field.disabled) {
+          field.setAttribute('aria-invalid', 'true');
+          missing = true;
+        }
+      }
+    }
+  }
+  if (missing) document.getElementById('batchError').textContent =
+    'Some accounts or categories are no longer available. Choose replacements in the highlighted cells.';
+}
+
 (() => {
   const modal = document.getElementById("batchEntryModal");
   const form = document.getElementById("batchEntryForm");
@@ -80,15 +111,8 @@ async function saveTransactionBatch(entries) {
       <td><input type="date" name="date" required></td>
       <td><button type="button" data-batch-remove>×</button></td>`;
     const field = name => row.querySelector(`[name="${name}"]`);
-    for (const name of ["account", "category"]) {
-      field(name).replaceChildren(...Array.from(document.getElementById(name).options, option => option.cloneNode(true)));
-    }
-    field("category").value = "";
-    for (const option of field("account").options) {
-      option.textContent = state.accounts.find(account => account.id === option.value)?.name || option.textContent;
-    }
+    refreshBatchEntryChoices(row, previous?.querySelector('[name="account"]').value ?? document.getElementById("account").value);
     field("date").value = previous?.querySelector('[name="date"]').value || getCurrentDateString();
-    field("account").value = previous?.querySelector('[name="account"]').value || document.getElementById("account").value;
     field("type").value = previous?.querySelector('[name="type"]').value || "expense";
     const updateCategory = () => {
       const income = field("type").value === "income";
@@ -200,7 +224,7 @@ async function saveTransactionBatch(entries) {
     addRow();
   });
   rows.addEventListener("focusout", event => {
-    if (event.target.name === "amount") calculateAmount(event.target);
+    if (!cloudRestoreInteractionLocked && event.target.name === "amount") calculateAmount(event.target);
   });
   rows.addEventListener("change", updateSummary);
   rows.onclick = event => {
@@ -220,7 +244,10 @@ async function saveTransactionBatch(entries) {
       event.target.setCustomValidity(event.target.value.trim() && validAmount(event.target.value) === null ? "Enter a positive amount or a complete calculation." : "");
       updateSummary();
     }
-    if (event.target.validity?.valid) event.target.removeAttribute("aria-invalid");
+    if (event.target.validity?.valid) {
+      event.target.removeAttribute("aria-invalid");
+      if (!rows.querySelector('[aria-invalid="true"]')) error.textContent = "";
+    }
   };
   discard.onclick = () => {
     showConfirmationModal("Discard Draft?", "The entries in this draft will be removed.",
@@ -239,14 +266,23 @@ async function saveTransactionBatch(entries) {
       error.textContent = "Wait for the current save or sync to finish, then try again.";
       return;
     }
-    const entries = readEntries();
-    if (!entries?.length) return;
+    if (!readEntries()?.length) return;
     saving = true;
     submit.disabled = discard.disabled = add.disabled = true;
     rows.inert = true;
     error.textContent = "";
-    let lowBalances;
+    let lowBalances, entries;
     try {
+      await checkBatchSyncBeforeSave();
+      if (isAppLocked() || modal.style.display !== 'block' || document.visibilityState === 'hidden') {
+        error.textContent = "Saving was interrupted. Your draft is still here. Try saving again.";
+        return;
+      }
+      // A newer copy can invalidate an account or category. Recheck before the atomic save.
+      rows.inert = false;
+      entries = readEntries();
+      if (!entries?.length) return;
+      rows.inert = true;
       lowBalances = await saveTransactionBatch(entries);
     } catch (cause) {
       error.textContent = cause.message;

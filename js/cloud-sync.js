@@ -16,6 +16,9 @@ function finishStartupSync(timedOut = false) {
   delete window.releaseStartupSync;
   release();
 }
+function isDashboardEntryField(field) {
+  return ['transactionForm', 'ccTransactionForm', 'batchEntryForm'].includes(field?.form?.id);
+}
 function beginCloudRestoreLock({ startup = false, returning = false } = {}) {
   if (cloudRestoreInteractionLocked) return () => {};
   const overlay = document.getElementById('cloudRestoreOverlay');
@@ -28,7 +31,7 @@ function beginCloudRestoreLock({ startup = false, returning = false } = {}) {
   cloudRestoreInteractionLocked = true;
   // Flush the focused field's native change before measuring sync activity.
   // Otherwise the delayed overlay can look like an edit during the request.
-  if (returning && ['transactionForm','ccTransactionForm'].includes(origin?.form?.id)) origin.blur();
+  if (returning && isDashboardEntryField(origin)) origin.blur();
   if(typeof dismissSourceFloatingUI==='function')dismissSourceFloatingUI();
   document.body?.classList?.add('cloud-restoring');
   for (const [element] of previous) element.inert = true;
@@ -270,14 +273,15 @@ function confirmCloudAccountReplacement(context, which) {
 
 function cloudSyncDownloadSafe(context) {
   const active = document.activeElement;
-  const entryFocus = context.preserveEntries && ['transactionForm','ccTransactionForm'].includes(active?.form?.id);
+  const entryFocus = context.preserveEntries && isDashboardEntryField(active);
   return document.visibilityState !== 'hidden' && !storageOperationPending &&
     !document.getElementById('quickTourSandbox')?.open && !document.getElementById('quickTour')?.open &&
     (typeof hasPendingInlineNote !== 'function' || !hasPendingInlineNote()) &&
     context.activity === cloudSyncActivity &&
     (context.preserveEntries || !['amount','description','ccAmount','ccDescription'].some(id => document.getElementById(id)?.value?.trim())) &&
     (entryFocus || !active?.matches?.('input,select,textarea,[contenteditable="true"]')) &&
-    ![...document.querySelectorAll('.modal')].some(modal => getComputedStyle(modal).display !== 'none');
+    ![...document.querySelectorAll('.modal')].some(modal =>
+      !(context.preserveEntries && modal.id === 'batchEntryModal') && getComputedStyle(modal).display !== 'none');
 }
 
 // Snapshot only dashboard controls, never balances or saved records. Restore against
@@ -502,6 +506,7 @@ async function downloadCloudSync(context) {
   await finishSyncResume(context);
   if (state.settings.initialSetupDone && $("#initialSetupModal")?.style.display === "block") closeModal("initialSetupModal");
   if (!context.automatic) showNotification(context.resume ? 'Automatic sync resumed.' : "Sync complete. The cloud copy was applied.", "success");
+  return true;
   } finally { releaseRestoreLock(); }
 }
 function setCloudSyncBusy(busy) {
@@ -556,6 +561,8 @@ async function syncCloudData(options = {}) {
       return;
     }
     window.currentCloudSyncStatus = direction;
+    // The batch commit will schedule the upload. Never publish an intermediate copy.
+    if (options.batchSave && (direction === 'synced' || direction === 'local_newer')) return true;
     if (direction === "synced") { if (!automatic) showNotification("Already synced.", "success"); return; }
     if (direction === "local_newer") { await uploadCloudSync(context); return; }
     // Prompt once per cloud revision, after the active form/dialog is finished.
@@ -572,11 +579,12 @@ async function syncCloudData(options = {}) {
       await recordCloudSync(userId, local, context.updatedAt, false);
       await finishSyncResume(context);
       if (!automatic) showNotification(resume ? 'Automatic sync resumed.' : "Already synced. Both copies contain the same data.", "success");
+      return true;
     } else if (['cloud_newer', 'conflict'].includes(direction) && cloudSyncEquivalentForReview(local, context.cloud) && !resume && !options.reviewOnly) {
       // The cloud is the chosen copy for differences limited to order and milestone dates.
-      await downloadCloudSync(context);
+      return await downloadCloudSync(context);
     } else if (direction === "cloud_newer") {
-      await downloadCloudSync(context);
+      return await downloadCloudSync(context);
     } else {
       window.currentCloudSyncStatus = direction;
       cloudSyncReview = context;
@@ -928,6 +936,27 @@ async function runAutomaticCloudSync(allowHidden = false, returning = false) {
   if (!returning || cloudRestoreInteractionLocked || !cloudSyncDownloadSafe({activity:cloudSyncActivity, preserveEntries:true})) {
     return syncCloudData({automatic:true});
   }
+  return syncWithEntryDrafts();
+}
+
+async function checkBatchSyncBeforeSave() {
+  if (!navigator.onLine || automaticSyncPaused()) return;
+  if (window.cloudSessionCheckPending) throw new Error('Checking your account. Try saving again in a moment.');
+  if (!supabaseUser) return;
+  if (!automaticCloudSyncEnabled() || cloudRestoreInteractionLocked || cloudSyncBusy || storageOperationPending) {
+    throw new Error('Sync is unavailable. Your batch is still here. Try saving again in a moment.');
+  }
+  const userId = supabaseUser.id, epoch = cloudSyncAccountEpoch;
+  const checked = await syncWithEntryDrafts(true);
+  if (!checked || supabaseUser?.id !== userId || epoch !== cloudSyncAccountEpoch) {
+    if (['conflict', 'review'].includes(window.currentCloudSyncStatus)) {
+      throw new Error('Close Batch Entry and open Sync to review both copies. Your draft will stay here.');
+    }
+    throw new Error('Could not verify the cloud copy. Your batch was not saved. Try again.');
+  }
+}
+
+async function syncWithEntryDrafts(batchSave = false) {
   // Lock before the first network read. Never release in the middle of a local replacement.
   const release = beginCloudRestoreLock({returning:true});
   const offline = () => {
@@ -935,7 +964,7 @@ async function runAutomaticCloudSync(allowHidden = false, returning = false) {
     if (!storageOperationPending) release();
   };
   window.addEventListener('offline', offline);
-  try { await syncCloudData({automatic:true, returning:true}); }
+  try { return await syncCloudData({automatic:true, returning:true, batchSave}); }
   finally {
     window.removeEventListener('offline', offline);
     release();

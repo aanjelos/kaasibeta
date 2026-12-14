@@ -2,6 +2,10 @@
 
 Versioned features, bug fixes, and maintenance updates for Kaasi Beta, listed newest first. V8 development builds use `v7.<internal number>m` until the public V8 release. Earlier maintenance builds are in the [V7 changelog](v7%20Changelog/CHANGELOG_v7.md).
 
+## v7.659m
+
+- Keep unfinished Batch Entry rows and IDs intact during return-time sync. Check for cloud changes before online saves, flag unavailable accounts and categories, and retain the draft on conflicts or failed checks. Offline and paused saves stay local.
+
 ## v7.658m
 
 - Preserve unfinished Add Entry and Credit Card Entry fields in memory when a newer cloud copy loads on return. Require a fresh choice for unavailable accounts or categories and defer transfers that no longer have two available accounts.
