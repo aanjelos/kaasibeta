@@ -2,6 +2,10 @@
 
 Versioned features, bug fixes, and maintenance updates for Kaasi Beta, listed newest first. V8 development builds use `v7.<internal number>m` until the public V8 release. Earlier maintenance builds are in the [V7 changelog](v7%20Changelog/CHANGELOG_v7.md).
 
+## v7.662m
+
+- Align the percentage used with the left edge of Dashboard budget bars and the amount left with the right edge.
+
 ## v7.661m
 
 - Reuse cloud checks for 30 seconds on return, delay the sync spinner by one second, and keep the dashboard usable until a cloud copy needs to be applied.

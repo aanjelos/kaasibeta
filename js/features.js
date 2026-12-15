@@ -5188,8 +5188,8 @@ function renderCategoryBudgets() {
       budgetItem.innerHTML = `
         <div class="budget-row-figures">
           <span class="text-sm font-medium budget-title budget-row-name"></span>
-          <span class="budget-status budget-row-amount"></span>
           <span class="budget-row-percent"></span>
+          <span class="budget-status budget-row-amount"></span>
         </div>
         <div class="w-full bg-gray-700 rounded-full h-2 overflow-hidden cursor-pointer hover:opacity-80 transition-opacity budget-progress-container">
           <div class="budget-progress h-2 rounded-full transition-all duration-500 ease-out" style="width: 0%"></div>

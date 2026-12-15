@@ -72,9 +72,10 @@
   }
   .monthly-history-sidebar > .monthly-category-distribution { position: static; max-height: none; overflow: visible; }
 }
-#categoryBudgetsProgressContainer .budget-row-figures { grid-template-columns: minmax(0, 1fr) auto; }
+#categoryBudgetsProgressContainer .budget-row-figures { grid-template-columns: auto minmax(0, 1fr); }
 #categoryBudgetsProgressContainer .budget-row-name { grid-area: 1 / 1 / 2 / -1; }
-#categoryBudgetsProgressContainer .budget-row-percent { grid-area: 2 / 2; justify-self: end; }
+#categoryBudgetsProgressContainer .budget-row-percent { grid-area: 2 / 1; justify-self: start; }
+#categoryBudgetsProgressContainer .budget-row-amount { grid-area: 2 / 2; margin-left: 0; text-align: end; overflow-wrap: anywhere; }
 .history-page .modal-content .list-view-heading {
   position: static; display: grid; justify-content: start; gap: .6rem; margin: 0 0 1.4rem;
   padding: 0 0 1.1rem; border-bottom: 1px solid var(--border-color); background: transparent;
