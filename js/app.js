@@ -108,8 +108,8 @@ function initializeUI(isRefresh = false) {
 
   displayAppVersion();
 
-  $("#transactionForm").onsubmit = handleTransactionSubmit;
-  $("#ccTransactionForm").onsubmit = handleCcTransactionSubmit;
+  $("#transactionForm").onsubmit = event => submitDashboardEntry(event, handleTransactionSubmit);
+  $("#ccTransactionForm").onsubmit = event => submitDashboardEntry(event, handleCcTransactionSubmit);
 
   // --- Header & Footer Button Event Listeners ---
   $("#settingsBtn").onclick = openSettingsModal;
@@ -619,6 +619,28 @@ function initializeUI(isRefresh = false) {
 /**
  * Updates the header backup/restore buttons to reflect the selected shortcut target.
  */
+async function submitDashboardEntry(event, save) {
+  event.preventDefault();
+  const form = event.currentTarget;
+  if (isAppLocked() || storageOperationPending || form.dataset.checkingSync) return;
+  if (navigator.onLine && (returnSyncCheck || window.currentCloudSyncStatus === 'cloud_newer') && !automaticSyncPaused()) {
+    const button = form.querySelector('button[type="submit"]');
+    const content = Array.from(button.childNodes);
+    form.dataset.checkingSync = 'true';
+    button.disabled = true;
+    button.textContent = 'Checking Sync…';
+    try { await waitForReturnSyncBeforeSave(); }
+    catch (error) { showNotification(error.message, 'warning'); return; }
+    finally {
+      button.replaceChildren(...content);
+      button.disabled = false;
+      delete form.dataset.checkingSync;
+    }
+    if (isAppLocked() || storageOperationPending || document.visibilityState === 'hidden' || !form.reportValidity()) return;
+  }
+  return save(event);
+}
+
 function updateHeaderShortcutButtons() {
   refreshKaasiUpdateNotice();
   if(typeof updateSyncPauseControls==='function')updateSyncPauseControls();
@@ -635,7 +657,8 @@ function updateHeaderShortcutButtons() {
     indicator?.classList.toggle('sync-offline-pulse', isCloud && !navigator.onLine);
   }
   const pausedConflict=automaticSyncPaused() && window.currentCloudSyncStatus==='conflict';
-  const syncMarkup = `<i class="fas ${pausedConflict ? 'fa-exclamation-triangle sync-paused-warning' : 'fa-sync-alt'}${cloudSyncBusy ? ' fa-spin' : ''}" aria-hidden="true"></i>`;
+  const visibleSync = cloudSyncIndicatorBusy();
+  const syncMarkup = `<i class="fas ${pausedConflict ? 'fa-exclamation-triangle sync-paused-warning' : 'fa-sync-alt'}${visibleSync ? ' fa-spin' : ''}" aria-hidden="true"></i>`;
   const lastSynced = Number(appPreferences.getItem('lastLocalCloudSync'));
   const syncHint = `${cloudSyncStatusText()}${lastSynced ? ` · Last synced: ${formatCloudBackupTime(new Date(lastSynced).toISOString())}` : ''} (Ctrl+S)`;
   if (mobileSyncBtn) {
@@ -643,8 +666,8 @@ function updateHeaderShortcutButtons() {
     mobileSyncBtn.onclick = syncCloudData;
     mobileSyncBtn.disabled = cloudSyncBusy;
     mobileSyncBtn.innerHTML = `<span id="mobileSyncStatus" class="dashboard-sync-status" role="status" aria-live="polite"></span>${syncMarkup}`;
-    mobileSyncBtn.setAttribute("aria-busy", String(isCloud && cloudSyncBusy));
-    mobileSyncBtn.setAttribute("aria-label", cloudSyncBusy ? "Syncing…" : "Sync");
+    mobileSyncBtn.setAttribute("aria-busy", String(isCloud && visibleSync));
+    mobileSyncBtn.setAttribute("aria-label", visibleSync ? "Syncing…" : "Sync");
     mobileSyncBtn.dataset.tooltip = syncHint;
   }
   if (desktopSyncBtn) {
@@ -652,8 +675,8 @@ function updateHeaderShortcutButtons() {
     desktopSyncBtn.disabled = cloudSyncBusy;
     desktopSyncBtn.onclick = syncCloudData;
     desktopSyncBtn.innerHTML = `<span id="desktopSyncStatus" class="dashboard-sync-status" role="status" aria-live="polite"></span>${syncMarkup}`;
-    desktopSyncBtn.setAttribute('aria-busy',String(cloudSyncBusy));
-    desktopSyncBtn.setAttribute('aria-label',cloudSyncBusy ? 'Syncing…' : cloudSyncStatusText());
+    desktopSyncBtn.setAttribute('aria-busy',String(visibleSync));
+    desktopSyncBtn.setAttribute('aria-label',visibleSync ? 'Syncing…' : cloudSyncStatusText());
     desktopSyncBtn.dataset.tooltip = syncHint;
   }
   if (dropBackupBtn?.parentElement) {
@@ -681,11 +704,11 @@ function updateHeaderShortcutButtons() {
   backupBtn.classList.toggle('hidden',isCloud);
   restoreBtn.classList.toggle("hidden", isCloud);
   if (dropRestoreBtn?.parentElement) { dropRestoreBtn.parentElement.hidden = isCloud; dropRestoreBtn.parentElement.classList.toggle("hidden", isCloud); }
-  backupBtn.innerHTML = isCloud ? `<i class="fas fa-sync-alt fa-lg${cloudSyncBusy ? " fa-spin" : ""}" aria-hidden="true"></i>` : '<i class="fas fa-floppy-disk fa-lg"></i>';
-  backupBtn.setAttribute("aria-busy", String(isCloud && cloudSyncBusy));
+  backupBtn.innerHTML = isCloud ? `<i class="fas fa-sync-alt fa-lg${visibleSync ? " fa-spin" : ""}" aria-hidden="true"></i>` : '<i class="fas fa-floppy-disk fa-lg"></i>';
+  backupBtn.setAttribute("aria-busy", String(isCloud && visibleSync));
   if (dropBackupBtn) dropBackupBtn.innerHTML = isCloud ? '<i class="fas fa-sync-alt fa-lg"></i>' : '<i class="fas fa-floppy-disk fa-lg"></i>';
   if (isCloud) {
-    const text = cloudSyncBusy ? "Syncing…" : automaticSyncPaused() ? (pausedConflict ? 'Sync Paused — Both copies changed; open Data & Backups' : 'Sync Paused — Open Data & Backups') : descriptions[status] || descriptions.unknown;
+    const text = visibleSync ? "Syncing…" : automaticSyncPaused() ? (pausedConflict ? 'Sync Paused — Both copies changed; open Data & Backups' : 'Sync Paused — Open Data & Backups') : descriptions[status] || descriptions.unknown;
     mobileSyncBtn?.setAttribute("aria-label", text);
     backupBtn.dataset.tooltip = `${text} (Ctrl+S)`;
     backupBtn.setAttribute("aria-keyshortcuts", "Control+S");

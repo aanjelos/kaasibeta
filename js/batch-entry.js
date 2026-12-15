@@ -262,7 +262,7 @@ function refreshBatchEntryChoices(newRow, initialAccount) {
   form.onsubmit = async event => {
     event.preventDefault();
     if (saving || isAppLocked()) return;
-    if (cloudSyncBusy || storageOperationPending) {
+    if ((cloudSyncBusy && !returnSyncCheck && navigator.onLine) || storageOperationPending) {
       error.textContent = "Wait for the current save or sync to finish, then try again.";
       return;
     }
@@ -272,7 +272,10 @@ function refreshBatchEntryChoices(newRow, initialAccount) {
     rows.inert = true;
     error.textContent = "";
     let lowBalances, entries;
+    const saveLabel = submit.textContent;
+    submit.textContent = "Checking Sync…";
     try {
+      await waitForReturnSyncBeforeSave();
       await checkBatchSyncBeforeSave();
       if (isAppLocked() || modal.style.display !== 'block' || document.visibilityState === 'hidden') {
         error.textContent = "Saving was interrupted. Your draft is still here. Try saving again.";
@@ -288,6 +291,7 @@ function refreshBatchEntryChoices(newRow, initialAccount) {
       error.textContent = cause.message;
       return;
     } finally {
+      submit.textContent = saveLabel;
       saving = false;
       submit.disabled = discard.disabled = add.disabled = false;
       rows.inert = false;

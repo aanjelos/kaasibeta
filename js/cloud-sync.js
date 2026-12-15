@@ -6,6 +6,9 @@ let cloudSyncAccountId = null, cloudSyncAccountEpoch = 0;
 let cloudSyncCheckSequence = 0;
 let cloudSyncRemoteSequence = 0;
 let cloudSyncBusy = false;
+let returnSyncCheck = null;
+let returnSyncSpinner = false;
+let lastVerifiedCloudCheck = null;
 let cloudSyncActivity = 0;
 let cloudSyncFeedback = '';
 let cloudRestoreInteractionLocked = false;
@@ -19,7 +22,7 @@ function finishStartupSync(timedOut = false) {
 function isDashboardEntryField(field) {
   return ['transactionForm', 'ccTransactionForm', 'batchEntryForm'].includes(field?.form?.id);
 }
-function beginCloudRestoreLock({ startup = false, returning = false } = {}) {
+function beginCloudRestoreLock({ startup = false, returning = false, applying = false } = {}) {
   if (cloudRestoreInteractionLocked) return () => {};
   const overlay = document.getElementById('cloudRestoreOverlay');
   if (!overlay) return () => {};
@@ -42,10 +45,10 @@ function beginCloudRestoreLock({ startup = false, returning = false } = {}) {
       const oldTitle = title.textContent, oldDescription = description.textContent;
       restoreMessage = () => { title.textContent = oldTitle; description.textContent = oldDescription; };
       title.textContent = "Syncing Your Data…";
-      description.textContent = "Checking for changes across your devices.";
+      description.textContent = applying ? "Applying changes from your account." : "Checking for changes across your devices.";
       overlay.hidden = false;
       overlay.focus?.({preventScroll:true});
-    }, 500);
+    }, applying ? 1000 : 500);
   } else if (!startup) {
     overlay.hidden = false;
     overlay.focus?.({preventScroll:true});
@@ -322,7 +325,7 @@ function captureCloudEntryDrafts() {
 
 function cloudSyncStatusText() {
   if (!supabaseUser) return '';
-  if (cloudSyncBusy) return 'Syncing…';
+  if (cloudSyncIndicatorBusy()) return 'Syncing…';
   if (automaticSyncPaused()) return 'Sync Paused';
   if (!navigator.onLine) return 'Offline';
   const status = window.currentCloudSyncStatus;
@@ -331,6 +334,10 @@ function cloudSyncStatusText() {
   if (status === 'local_newer') return 'Waiting to Sync';
   if (status === 'cloud_newer') return 'Update Pending';
   return status === 'synced' ? 'Up to Date' : 'Checking…';
+}
+
+function cloudSyncIndicatorBusy() {
+  return cloudSyncBusy && navigator.onLine && (!returnSyncCheck || returnSyncSpinner);
 }
 
 function cloudSyncBaselineKey(userId) { return `kaasi_cloud_sync_baseline_${userId}`; }
@@ -439,6 +446,7 @@ async function recordCloudSync(userId, snapshot, updatedAt, uploaded) {
   if (uploaded && typeof Milestones !== 'undefined' && !state.achievements?.cloud_backup) Milestones.track('cloud_backup');
   await appPreferences.flush();
   cloudSyncRemote = { userId, exists: true, updatedAt };
+  lastVerifiedCloudCheck = { userId, at: Date.now() };
   lastCloudSyncTimeString = formatCloudBackupTime(updatedAt);
   $("#lastCloudBackupTime").textContent = `Last backed up: ${lastCloudSyncTimeString}`;
   await updateLocalCloudSyncStatus();
@@ -483,7 +491,7 @@ async function uploadCloudSync(context) {
 async function downloadCloudSync(context) {
   if (KaasiStorage.mode !== "indexeddb") throw new Error("Complete the local storage upgrade before applying a cloud copy. Your saved data has not been replaced.");
   if (context.automatic && !cloudSyncDownloadSafe(context)) return;
-  const releaseRestoreLock = beginCloudRestoreLock();
+  let releaseRestoreLock = context.quietReturn ? () => {} : beginCloudRestoreLock();
   try {
   await assertCloudSyncLocal(context);
   assertCloudSyncOwnership(context);
@@ -497,6 +505,7 @@ async function downloadCloudSync(context) {
     showNotification('The cloud copy has fewer than two available accounts. Sync will wait until you leave Transfer.', 'warning', 8000);
     return;
   }
+  if (context.quietReturn) releaseRestoreLock = beginCloudRestoreLock({returning:true, applying:true});
   const restoreEntries = context.preserveEntries ? captureCloudEntryDrafts() : null;
   try { await applyImportedData(context.cloud, context.revision, {source:'cloud'}); }
   finally { restoreEntries?.(); }
@@ -514,8 +523,9 @@ function setCloudSyncBusy(busy) {
   if (!busy) finishStartupSync();
   window.cloudBackupInProgress = busy;
   const button = $("#syncCloudBtn");
-  button?.setAttribute("aria-busy", String(busy));
-  if (button) { button.disabled = busy; button.innerHTML = busy ? '<i class="fas fa-spinner fa-spin mr-2"></i>Syncing…' : '<i class="fas fa-sync-alt mr-2"></i>Sync'; }
+  const visibleBusy = cloudSyncIndicatorBusy();
+  button?.setAttribute("aria-busy", String(visibleBusy));
+  if (button) { button.disabled = busy; button.innerHTML = visibleBusy ? '<i class="fas fa-spinner fa-spin mr-2"></i>Syncing…' : '<i class="fas fa-sync-alt mr-2"></i>Sync'; }
   updateHeaderShortcutButtons();
 }
 async function syncCloudData(options = {}) {
@@ -542,7 +552,7 @@ async function syncCloudData(options = {}) {
     const local = portableKaasiData(saved);
     const hash = await KaasiStorage.digest(local);
     if(options.reviewOnly && !remote)throw new Error('There is no cloud copy to compare. Use Upload to Cloud if you want to create one.');
-    const context = { userId, revision, saved, local, hash, automatic, resume, activity, updatedAt: remote?.updated_at ?? null, accountEpoch };
+    const context = { userId, revision, saved, local, hash, automatic, resume, activity, updatedAt: remote?.updated_at ?? null, accountEpoch, quietReturn:options.quietReturn };
     await assertCloudSyncLocal(context);
     cloudSyncRemote = { userId, exists: !!remote, updatedAt: context.updatedAt };
     if (appPreferences.getItem('kaasi_cloud_data_owner') !== userId) {
@@ -563,14 +573,18 @@ async function syncCloudData(options = {}) {
     window.currentCloudSyncStatus = direction;
     // The batch commit will schedule the upload. Never publish an intermediate copy.
     if (options.batchSave && (direction === 'synced' || direction === 'local_newer')) return true;
-    if (direction === "synced") { if (!automatic) showNotification("Already synced.", "success"); return; }
-    if (direction === "local_newer") { await uploadCloudSync(context); return; }
+    if (direction === "synced") {
+      lastVerifiedCloudCheck = { userId, at: Date.now() };
+      if (!automatic) showNotification("Already synced.", "success");
+      return true;
+    }
+    if (direction === "local_newer") { await uploadCloudSync(context); return true; }
     // Prompt once per cloud revision, after the active form/dialog is finished.
     const reviewKey = `${userId}:${context.updatedAt}`;
     context.preserveEntries = automatic && options.returning && direction === 'cloud_newer';
     if (automatic && (direction === 'review' || direction === 'conflict') && automaticCloudReviewsSeen.has(reviewKey)) return;
     if (automatic && !cloudSyncDownloadSafe(context)) return;
-    if (direction === 'cloud_newer') releaseRestoreLock = beginCloudRestoreLock();
+    if (direction === 'cloud_newer' && !context.quietReturn) releaseRestoreLock = beginCloudRestoreLock();
     const full = await readCloudSyncRow(userId, true);
     if (!full || full.updated_at !== context.updatedAt) throw new Error("The cloud copy changed. Start Sync again.");
     context.cloud = portableKaasiData(prepareImportedData(full.data));
@@ -872,6 +886,7 @@ function resetCloudSyncAccount(user) {
   const closingAccountChoice = cloudAccountChoice && cloudAccountChoice.userId !== user?.id;
   if (cloudSyncAccountId !== (user?.id || null)) {
     cloudSyncAccountId = user?.id || null; ++cloudSyncAccountEpoch;
+    lastVerifiedCloudCheck = null;
     automaticCloudReviewsSeen.clear();
   }
   if (cloudAccountChoice && cloudAccountChoice.userId !== user?.id) {
@@ -933,10 +948,21 @@ async function runAutomaticCloudSync(allowHidden = false, returning = false) {
     cloudSyncReview = null;
   }
   automaticCloudSyncLastCheck = Date.now();
-  if (!returning || cloudRestoreInteractionLocked || !cloudSyncDownloadSafe({activity:cloudSyncActivity, preserveEntries:true})) {
-    return syncCloudData({automatic:true});
+  if (!returning || cloudRestoreInteractionLocked) return syncCloudData({automatic:true});
+  // Assign the promise before starting so the header stays quiet from the first render.
+  const check = Promise.resolve().then(() => syncCloudData({automatic:true, returning:true, quietReturn:true}));
+  returnSyncCheck = check;
+  const timer = setTimeout(() => {
+    returnSyncSpinner = true;
+    if (cloudSyncBusy) setCloudSyncBusy(true);
+  }, 1000);
+  try { return await check; }
+  finally {
+    clearTimeout(timer);
+    returnSyncCheck = null;
+    returnSyncSpinner = false;
+    updateHeaderShortcutButtons();
   }
-  return syncWithEntryDrafts();
 }
 
 async function checkBatchSyncBeforeSave() {
@@ -956,6 +982,27 @@ async function checkBatchSyncBeforeSave() {
   }
 }
 
+async function waitForReturnSyncBeforeSave() {
+  if (!navigator.onLine || automaticSyncPaused()) return;
+  if (!returnSyncCheck && window.currentCloudSyncStatus === 'cloud_newer' && !cloudSyncBusy) {
+    void runAutomaticCloudSync(false, true);
+  }
+  const check = returnSyncCheck;
+  if (!check) return;
+  let onOffline;
+  const offline = new Promise(resolve => {
+    onOffline = () => resolve(!storageOperationPending);
+    window.addEventListener('offline', onOffline, {once:true});
+  });
+  try {
+    if (!await Promise.race([check, offline]) && (navigator.onLine || storageOperationPending)) {
+      throw new Error('Sync could not finish. Your draft is still here. Try saving again.');
+    }
+  } finally {
+    window.removeEventListener('offline', onOffline);
+  }
+}
+
 async function syncWithEntryDrafts(batchSave = false) {
   // Lock before the first network read. Never release in the middle of a local replacement.
   const release = beginCloudRestoreLock({returning:true});
@@ -972,12 +1019,21 @@ async function syncWithEntryDrafts(batchSave = false) {
 }
 function checkVisibleCloudSync() {
   if (document.visibilityState === 'hidden' || !navigator.onLine || window.releaseStartupSync ||
-      cloudSyncBusy || Date.now() - automaticCloudSyncLastCheck < 3000) return;
+      cloudSyncBusy || returnSyncCheck || Date.now() - automaticCloudSyncLastCheck < 3000 ||
+      (lastVerifiedCloudCheck && lastVerifiedCloudCheck.userId === supabaseUser?.id &&
+        Date.now() - lastVerifiedCloudCheck.at < 30000)) return;
   return scheduleAutomaticCloudSync(0, {returning:true});
 }
 window.addEventListener('focus', checkVisibleCloudSync);
 window.addEventListener('online', () => { automaticCloudSyncFailures = 0; scheduleAutomaticCloudSync(0); updateHeaderShortcutButtons(); });
-window.addEventListener('offline', () => { ++cloudSyncRemoteSequence; cloudSyncRemote = null; finishStartupSync(); updateHeaderShortcutButtons(); });
+window.addEventListener('offline', () => {
+  ++cloudSyncRemoteSequence;
+  ++cloudSyncActivity;
+  lastVerifiedCloudCheck = null;
+  cloudSyncRemote = null;
+  finishStartupSync();
+  updateHeaderShortcutButtons();
+});
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'hidden') {
     if (window.currentCloudSyncStatus === 'local_newer') void runAutomaticCloudSync(true);

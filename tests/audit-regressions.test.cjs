@@ -1765,7 +1765,11 @@ test('Ctrl+S syncs and Ctrl+E/I remain local in either dashboard mode, with inpu
 test('focus checks transfer metadata only; account changes clear the previous comparison',async()=>{
   const r=runtime();const original=JSON.parse(r.storage.get('KaasiData'));const cloud=syncCloud(r,{data:original,updated_at:'2026-10-21T00:00:00Z'});
   r.context.uiInitialized=true;r.context.document.visibilityState='visible';
-  await cloud.baseline();r.context.checkVisibleCloudSync();await r.timers.at(-1)();
+  await cloud.baseline();
+  await r.context.checkVisibleCloudSync();
+  assert.equal(cloud.calls.length,0);
+  r.run('lastVerifiedCloudCheck.at = Date.now() - 30001');
+  await r.context.checkVisibleCloudSync();
   assert.equal(cloud.calls.length,1);assert.equal(cloud.calls[0].fields,'updated_at');
   assert.equal(cloud.calls[0].type,'read');
   r.context.reviewLocal=original;r.run('cloudSyncReview={userId:"sync-user",local:reviewLocal,cloud:reviewLocal};');
@@ -2029,6 +2033,7 @@ async function returningSyncFixture() {
   overlay.hidden=true;
   const cloud=syncCloud(r,{data:c.KaasiStorage.current,updated_at:'2026-10-21T00:00:00Z'});
   await cloud.baseline();
+  r.run('lastVerifiedCloudCheck.at = Date.now() - 30001');
   enableAutomaticSync(r);
   cloud.row.data.accounts[0].balance=700;
   cloud.row.updated_at='2026-10-22T00:00:00Z';
@@ -2116,29 +2121,36 @@ test('offline, local and paused batch saves stay local and invalid rows cannot p
   }
 });
 
-test('return locks before reading, coalesces focus and visibility, and delays the overlay through commit',async()=>{
+test('return keeps checks quiet, delays the spinner, and locks only during the cloud commit',async()=>{
   for(const slow of [false,true]){
     const {r,c,content,overlay,cloud,timers}=await returningSyncFixture();
     const pending=c.checkVisibleCloudSync();
-    assert.equal(content.inert,true);
+    assert.ok(!content.inert);
     assert.equal(overlay.hidden,true);
     assert.equal(c.checkVisibleCloudSync(),undefined);
-    const show=[...timers].find(([,delay])=>delay===500)[0];
-    if(slow){show();assert.equal(overlay.hidden,false);}
+    await Promise.resolve();
+    const show=[...timers].find(([,delay])=>delay===1000)[0];
+    assert.equal(c.cloudSyncIndicatorBusy(),false);
+    if(slow){show();assert.equal(c.cloudSyncIndicatorBusy(),true);}
     const replace=c.KaasiStorage.replace.bind(c.KaasiStorage);
     c.KaasiStorage.replace=async(...args)=>{
       assert.equal(content.inert,true);
-      assert.equal(overlay.hidden,!slow);
+      assert.equal(overlay.hidden,true);
       return replace(...args);
     };
     await pending;
     assert.equal(r.run('state.accounts[0].balance'),700);
     assert.equal(timers.has(show),false);
+    assert.equal(c.cloudSyncIndicatorBusy(),false);
     assert.equal(content.inert,false);
     assert.equal(overlay.hidden,true);
     const count=cloud.calls.length;
+    r.run('automaticCloudSyncLastCheck = Date.now() - 10000');
     await c.checkVisibleCloudSync();
     assert.equal(cloud.calls.length,count);
+    r.run('lastVerifiedCloudCheck.at = Date.now() - 30001');
+    await c.checkVisibleCloudSync();
+    assert.ok(cloud.calls.length > count);
   }
 });
 
@@ -2159,7 +2171,7 @@ test('return sync refreshes saved data without saving or resetting either dashbo
       }
     };
     const pending=c.checkVisibleCloudSync();
-    assert.equal(content.inert,true);
+    assert.ok(!content.inert);
     await pending;
     assert.equal(content.inert,false);
     assert.equal(c.KaasiStorage.current.accounts[0].balance,700);
@@ -2228,19 +2240,19 @@ test('return leaves notes, open forms, offline and paused devices usable',async(
   }
 });
 
-test('return unlocks on request failure or lost connectivity and respects a subsequent PIN lock',async()=>{
+test('return leaves the UI available on failure, lost connectivity or a subsequent PIN lock',async()=>{
   for(const mode of ['failure','offline','pin']){
     const {r,c,content,overlay,cloud}=await returningSyncFixture();
     if(mode==='failure')cloud.error={message:'unavailable'};
     if(mode==='offline')cloud.beforeRead=async()=>{
       c.navigator.onLine=false;
       for(const fn of r.windowEvents.get('offline'))fn();
-      assert.equal(content.inert,false);
+      assert.ok(!content.inert);
     };
     const pending=c.checkVisibleCloudSync();
     if(mode==='pin')c.kaasiAppLocked=true;
     await pending;
-    assert.equal(content.inert,mode==='pin');
+    assert.ok(!content.inert);
     assert.equal(overlay.hidden,true);
     assert.equal(r.run('state.accounts[0].balance'),1000);
   }
@@ -2250,7 +2262,8 @@ test('subsequent PIN unlock checks immediately without a preloader',async()=>{
   const {c,content,cloud}=await returningSyncFixture();
   c.kaasiAppLocked=true;
   c.onAppUnlocked();
-  assert.equal(content.inert,true);
+  assert.equal(content.inert,false);
+  await Promise.resolve();
   assert.equal(cloud.calls.length,1);
 });
 

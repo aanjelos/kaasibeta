@@ -2,6 +2,10 @@
 
 Versioned features, bug fixes, and maintenance updates for Kaasi Beta, listed newest first. V8 development builds use `v7.<internal number>m` until the public V8 release. Earlier maintenance builds are in the [V7 changelog](v7%20Changelog/CHANGELOG_v7.md).
 
+## v7.661m
+
+- Reuse cloud checks for 30 seconds on return, delay the sync spinner by one second, and keep the dashboard usable until a cloud copy needs to be applied.
+
 ## v7.660m
 
 - Rename Appearance to Display, group dashboard controls together, show categories before their exclusion rules, and lead Data & Backups with sync and backup files.
